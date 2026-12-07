@@ -40,7 +40,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "LED 긴 다리가 +입니다.",
         "저항 없이 LED를 핀에 직접 연결하지 마세요.",
@@ -82,7 +82,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "LED 긴 다리가 +입니다.",
         "여러 핀을 동시에 쓸 때는 전체 전류 한계를 확인하세요."
@@ -123,7 +123,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "브레드보드에 꽂을 때 핀 방향을 확인하세요.",
         "LED 긴 다리가 +입니다."
@@ -164,7 +164,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "LED 긴 다리가 +입니다.",
         "핀 번호는 Nano Every 핀맵에서 한 번 더 확인하세요."
@@ -205,7 +205,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 9;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 9  // 외부 LED 연결 핀\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "이 보드는 PC에 USB 키보드·마우스로 인식될 수 있으니 업로드 전에 설정을 확인하세요.",
         "LED 긴 다리가 +입니다."
@@ -247,7 +247,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 2;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 2  // 외부 LED 연결 핀\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V 신호를 핀에 직접 연결하지 마세요.",
         "5V 입력은 절대 금지입니다."
@@ -289,7 +289,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 2;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 2  // 외부 LED 연결 핀\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V 신호를 핀에 직접 연결하지 마세요.",
         "보드에 내장된 센서는 이 예제에서 사용하지 않습니다."
@@ -330,7 +330,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V를 넣으면 손상될 수 있습니다.",
         "핀당 최대 전류는 데이터시트 기준으로 확인하세요."
@@ -372,7 +372,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 2;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 2  // 외부 LED 연결 핀\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V 직결 금지입니다.",
         "보드의 핀 번호는 Giga 핀맵에서 다시 확인하세요."
@@ -414,7 +414,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직이며 5V 입력은 절대 금지입니다.",
         "13번 핀에는 보드 내장 LED도 연결되어 있습니다."
@@ -501,7 +501,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 14; // D5 (GPIO14)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 14  // D5 (GPIO14)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V 신호를 연결하지 마세요.",
         "ADC 입력은 최대 1.0V라서 센서를 연결할 때는 분압 회로가 필요합니다."
@@ -530,7 +530,7 @@
         "ST-Link 또는 USB 업로드 설정"
       ],
       "wiring": [],
-      "code": "void setup() {\n  pinMode(PC13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(PC13, LOW);   // 보드 LED는 LOW에서 켜짐\n  delay(500);\n  digitalWrite(PC13, HIGH);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN PC13   // 보드 내장 LED\n#define LED_ON  LOW    // 이 보드의 LED는 LOW에서 켜짐\n#define LED_OFF HIGH\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, LED_ON);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LED_OFF);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "보드마다 내장 LED 핀이 다를 수 있으니 확인하세요.",
         "업로드 방법(STM32duino 설정)은 보드 문서를 따르세요."
@@ -573,7 +573,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 3; // D2 (GPIO3)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 3  // D2 (GPIO3)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "3.3V 로직입니다. 5V 신호를 연결하지 마세요.",
         "리튬배터리를 연결할 때는 극성을 확인하세요."
@@ -601,7 +601,7 @@
         "USB-C 케이블"
       ],
       "wiring": [],
-      "code": "void setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(500);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN LED_BUILTIN  // 보드 내장 LED\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "외부 연결 없이 USB로 업로드하면 됩니다.",
         "배터리를 쓸 때는 LiPo 극성을 확인하세요."
@@ -763,7 +763,7 @@
           "to": "GND 핀"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "아두이노 핀은 5V 로직입니다. 핀 배치는 보드 문서에서 확인하세요.",
         "Windows에서 업로드할 때는 아두이노 IDE 설정을 확인하세요."

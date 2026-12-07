@@ -135,7 +135,7 @@
           "to": "아두이노 GND"
         }
       ],
-      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 13  // 보드 내장 LED (D13)\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "LED 방향을 확인하세요. 긴 다리가 +입니다.",
         "저항 없이 LED를 핀에 직접 연결하지 마세요.",
@@ -179,7 +179,7 @@
           "to": "ESP32 GND"
         }
       ],
-      "code": "const int LED_PIN = 26;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define LED_PIN 26  // 외부 LED 연결 핀\n\n// --- 시간 설정 ---\nconst unsigned long BLINK_MS = 500;  // 켜기/끄기 간격 (ms)\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(BLINK_MS);\n  digitalWrite(LED_PIN, LOW);\n  delay(BLINK_MS);\n}\n",
       "cautions": [
         "ESP32는 3.3V 로직입니다. 5V 신호를 GPIO에 직접 연결하지 마세요.",
         "보드마다 내장 LED 핀이 다르니 사용하는 보드의 핀 배치를 확인하세요."
