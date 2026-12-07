@@ -245,11 +245,15 @@ function detailView(r) {
   ));
 
   const specBoard = BOARDS.find(b => b.id === r.board_id);
-  const spec = specBoard && specBoard.spec ? el('table', null, [
-    el('tr', null, [el('th', { text: '로직 전압' }), el('td', { text: specBoard.spec.logic })]),
-    el('tr', null, [el('th', { text: '핀당 전류' }), el('td', { text: specBoard.spec.pinCurrent })]),
-    el('tr', null, [el('th', { text: '전원 입력' }), el('td', { text: specBoard.spec.powerIn })])
-  ]) : null;
+  const specRows = specBoard ? [
+    ['로직 전압', specBoard.logic_voltage],
+    ['전원 입력', specBoard.input_voltage],
+    ['프로세서', specBoard.processor],
+    ['아날로그 입력', specBoard.analog_io]
+  ].filter(([, v]) => v) : [];
+  const spec = specRows.length ? el('table', null, specRows.map(([k, v]) =>
+    el('tr', null, [el('th', { text: k }), el('td', { text: v })])
+  )) : null;
 
   const children = [
     el('div', { class: 'detail-head' }, [
