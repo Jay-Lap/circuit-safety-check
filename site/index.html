@@ -5,32 +5,74 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>회로 안전 체크</title>
 <style>
-  body{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;margin:0;background:#f4f5f7;color:#1d1f23}
-  header{background:#1d3557;color:#fff;padding:16px 20px}
-  header h1{margin:0;font-size:18px}
-  main{max-width:720px;margin:0 auto;padding:20px}
-  .card{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  h2{margin:0 0 12px;font-size:17px}
-  h3{margin:18px 0 8px;font-size:15px;color:#1d3557}
-  button{background:#1d3557;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:15px;cursor:pointer;margin:4px 0;width:100%;text-align:left}
-  button.secondary{background:#e7ebf1;color:#1d1f23}
-  button.back{background:none;color:#1d3557;width:auto;padding:4px 0;font-size:14px}
-  select,input,textarea{width:100%;padding:10px;border:1px solid #c9ced6;border-radius:8px;font-size:15px;box-sizing:border-box;margin-bottom:10px;font-family:inherit}
-  textarea{min-height:80px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  td,th{border-bottom:1px solid #e5e8ec;padding:8px;text-align:left;vertical-align:top}
-  th{width:35%;color:#4b5563;font-weight:600}
-  pre{background:#1d1f23;color:#e5e8ec;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
-  ul{padding-left:20px;margin:6px 0;font-size:14px;line-height:1.6}
-  .muted{color:#6b7280;font-size:13px;line-height:1.5}
-  .disclaimer{background:#fff8e1;border:1px solid #f0d37a;border-radius:8px;padding:12px;font-size:13px;line-height:1.6;margin-top:16px}
-  .empty{background:#fff4e5;border:1px solid #f5c26b;border-radius:8px;padding:12px;font-size:14px;line-height:1.6}
-  img.preview{max-width:100%;border-radius:8px;margin-top:12px;border:1px solid #e5e8ec}
+  :root{
+    --ink:#1b2430; --muted:#6b7786; --line:#e3e8ef; --bg:#f5f7fa; --card:#ffffff;
+    --accent:#0f766e; --accent-soft:#e6f4f2; --warn:#b45309; --warn-soft:#fff7ed; --danger:#b91c1c; --danger-soft:#fef2f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .topbar-inner{max-width:760px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+  .title{font-size:17px;font-weight:700;margin:0}
+  .subtitle{font-size:12px;color:var(--muted);margin:0}
+  main{max-width:760px;margin:0 auto;padding:24px 20px 48px}
+  .hero{margin-bottom:18px}
+  .hero h1{font-size:22px;margin:0 0 6px}
+  .hero p{margin:0;color:var(--muted);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  select,textarea,input[type=file]{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid #cfd7e2;border-radius:10px;background:#fff;color:var(--ink)}
+  textarea{min-height:88px;resize:vertical}
+  select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{border:1px solid #cfd7e2;background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;width:100%;margin-top:14px}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn-ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);width:auto;padding:8px 14px;font-size:14px;margin-top:0}
+  .answer{white-space:pre-wrap;font-size:15px;line-height:1.7}
+  .notice{background:var(--warn-soft);border:1px solid #fed7aa;color:#7c2d12;border-radius:10px;padding:12px 14px;font-size:13px;margin-top:14px}
+  .error{background:var(--danger-soft);border:1px solid #fecaca;color:var(--danger);border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .muted{color:var(--muted);font-size:13px}
+  .loading{color:var(--muted);font-size:14px}
+  .recipe-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .recipe-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+  .recipe-item span{font-size:14px;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  td,th{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{width:34%;color:var(--muted);font-weight:600}
+  .wire td:first-child{color:var(--ink);font-weight:600;width:44%}
+  .wire td:nth-child(2){width:6%;color:var(--accent)}
+  pre{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.55;margin:8px 0 0}
+  ul{padding-left:20px;margin:6px 0;font-size:14px}
+  li{margin:4px 0}
+  .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+  .detail-head h2{margin:0;font-size:17px}
+  .section-title{font-size:13px;color:var(--muted);margin:18px 0 6px;font-weight:600;letter-spacing:.2px}
+  .disclaimer{font-size:12px;color:var(--muted);margin:18px 4px 0;line-height:1.6}
+  .preview{max-width:100%;border-radius:10px;margin-top:12px;border:1px solid var(--line)}
+  .hidden{display:none}
+  details{margin-top:14px}
+  summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
-<header><h1>회로 안전 체크</h1></header>
-<main id="app"><p class="muted">불러오는 중...</p></main>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">회</div>
+    <div>
+      <p class="title">회로 안전 체크</p>
+      <p class="subtitle">보드를 고르고, 만들고 싶은 것을 물어보세요</p>
+    </div>
+  </div>
+</div>
+
+<main id="app">
+  <div class="card"><p class="loading">불러오는 중...</p></div>
+</main>
 
 <script>
 // ===== 데이터 =====
@@ -38,20 +80,38 @@ let BOARDS = [];
 let RECIPES = [];
 
 // ===== 상태 =====
-const state = { screen: 'home', boardId: null, question: '', results: [], recipeId: null, previewUrl: null, fileName: null };
-const app = document.getElementById('app');
+const state = {
+  boardId: '',
+  question: '',
+  busy: false,
+  answer: '',
+  error: '',
+  fallback: [],        // 키워드로 찾은 레시피 (AI 응답이 없을 때)
+  detailId: null,      // 상세 보기 중인 레시피
+  previewUrl: null,
+  fileName: null
+};
 
-function esc(text) {
-  const d = document.createElement('div');
-  d.textContent = text == null ? '' : String(text);
-  return d.innerHTML;
+const EXAMPLES = ['라인 따라 움직이는 로봇', 'LED 깜빡이게 하기', '버튼 누르면 LED 켜기'];
+
+// ===== 유틸 =====
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(k => {
+    if (k === 'class') node.className = attrs[k];
+    else if (k === 'text') node.textContent = attrs[k];
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), attrs[k]);
+    else node.setAttribute(k, attrs[k]);
+  });
+  (children || []).forEach(c => node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return node;
 }
 
 function normalize(text) {
   return String(text).toLowerCase().replace(/\s+/g, '');
 }
 
-// 질문과 레시피 키워드를 비교해 점수를 매깁니다. (LLM 없이 키워드 매칭)
+// 키워드 매칭 (AI가 없을 때 대체용)
 function searchRecipes(boardId, question) {
   const q = normalize(question);
   if (!q) return [];
@@ -60,8 +120,7 @@ function searchRecipes(boardId, question) {
     .map(r => {
       let score = 0;
       r.keywords.forEach(k => { if (q.includes(normalize(k))) score += 1; });
-      const titleWords = r.title.split(/\s+/).filter(w => w.length >= 2);
-      titleWords.forEach(w => { if (q.includes(normalize(w))) score += 1; });
+      r.title.split(/\s+/).filter(w => w.length >= 2).forEach(w => { if (q.includes(normalize(w))) score += 1; });
       return { recipe: r, score };
     })
     .filter(x => x.score > 0)
@@ -69,156 +128,226 @@ function searchRecipes(boardId, question) {
     .map(x => x.recipe);
 }
 
-function go(screen, extra) {
-  Object.assign(state, { screen }, extra || {});
-  render();
+function boardName(id) {
+  const b = BOARDS.find(x => x.id === id);
+  return b ? b.name : '';
 }
 
-// ===== 화면 =====
-function homeView() {
-  return `
-    <div class="card">
-      <h2>무엇을 도와드릴까요?</h2>
-      <button data-go="ask">질문하기 (보드와 만들고 싶은 것 입력)</button>
-      <button class="secondary" data-go="upload">회로도 업로드 (미리보기)</button>
-    </div>
-    <p class="muted">이 도구는 준비된 레시피를 찾아 보여 줍니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.</p>`;
+function recipeById(id) {
+  return RECIPES.find(r => r.id === id);
+}
+
+// ===== 화면 구성 =====
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  if (state.detailId) {
+    app.appendChild(detailView(recipeById(state.detailId)));
+  } else {
+    app.appendChild(heroView());
+    app.appendChild(askView());
+    app.appendChild(resultView());
+    app.appendChild(uploadView());
+    app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변과 준비된 레시피를 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
+  }
+}
+
+function heroView() {
+  return el('div', { class: 'hero' }, [
+    el('h1', { text: '무엇을 만들고 싶으세요?' }),
+    el('p', { text: '보드를 고르고 질문하면, 연결 순서와 코드, 주의할 점을 알려 드립니다.' })
+  ]);
 }
 
 function askView() {
-  const options = BOARDS.map(b =>
-    `<option value="${esc(b.id)}" ${state.boardId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`
-  ).join('');
-  return `
-    <button class="back" data-go="home">← 처음으로</button>
-    <div class="card">
-      <h2>질문하기</h2>
-      <label class="muted">사용할 보드</label>
-      <select id="board-select"><option value="">보드를 고르세요</option>${options}</select>
-      <label class="muted">만들고 싶은 것</label>
-      <textarea id="question" placeholder="예: 라인 따라 움직이는 로봇을 만들고 싶어요">${esc(state.question)}</textarea>
-      <button data-action="search">찾아보기</button>
-    </div>
-    ${state.results.length || state.question ? resultsView() : ''}`;
+  const select = el('select', { id: 'board' }, [
+    el('option', { value: '', text: '보드를 선택하세요' })
+  ]);
+  BOARDS.forEach(b => {
+    const opt = el('option', { value: b.id, text: b.name });
+    if (b.id === state.boardId) opt.selected = true;
+    select.appendChild(opt);
+  });
+  select.addEventListener('change', () => { state.boardId = select.value; });
+
+  const textarea = el('textarea', { id: 'question', placeholder: '예: 라인을 따라 움직이는 로봇을 만들고 싶어요' });
+  textarea.value = state.question;
+  textarea.addEventListener('input', () => { state.question = textarea.value; });
+
+  const chips = el('div', { class: 'chips' }, EXAMPLES.map(text =>
+    el('button', { class: 'chip', text, onclick: () => {
+      state.question = text;
+      textarea.value = text;
+      textarea.focus();
+    } })
+  ));
+
+  const submit = el('button', {
+    class: 'btn',
+    text: state.busy ? '찾는 중...' : '질문하기',
+    onclick: submitQuestion
+  });
+  if (state.busy) submit.disabled = true;
+
+  return el('div', { class: 'card' }, [
+    el('h2', null, [el('span', { class: 'step', text: '1' }), '보드 선택']),
+    select,
+    el('h2', { style: 'margin-top:20px' }, [el('span', { class: 'step', text: '2' }), '무엇을 만들고 싶나요?']),
+    textarea,
+    chips,
+    submit
+  ]);
 }
 
-function resultsView() {
-  if (!state.boardId) return `<div class="card"><p class="muted">보드를 먼저 고르세요.</p></div>`;
-  if (state.results.length === 0) {
-    const all = RECIPES.filter(r => r.board_id === state.boardId);
-    const list = all.length
-      ? `<p>이 보드의 준비된 레시피:</p><ul>${all.map(r => `<li><a href="#" data-recipe="${esc(r.id)}">${esc(r.title)}</a></li>`).join('')}</ul>`
-      : `<p class="muted">이 보드의 레시피는 아직 준비되지 않았습니다.</p>`;
-    return `<div class="card"><div class="empty">질문과 맞는 준비된 답이 없습니다. 질문을 다르게 적어 보거나 아래 목록을 확인해 주세요.</div>${list}</div>`;
+function resultView() {
+  const children = [];
+
+  if (state.busy) {
+    children.push(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
   }
-  const items = state.results.map(r =>
-    `<button class="secondary" data-recipe="${esc(r.id)}">${esc(r.title)}</button>`
-  ).join('');
-  return `<div class="card"><h2>찾은 레시피</h2>${items}</div>`;
+
+  if (state.error) {
+    children.push(el('div', { class: 'error', text: state.error }));
+  }
+
+  if (state.answer) {
+    children.push(el('h2', { text: '답변' }));
+    children.push(el('div', { class: 'answer', text: state.answer }));
+  }
+
+  if (state.fallback.length) {
+    children.push(el('div', { class: 'notice', text: 'AI 답변을 사용할 수 없어서, 준비된 레시피를 대신 보여 드립니다.' }));
+    const list = el('div', { class: 'recipe-list' });
+    state.fallback.forEach(r => {
+      list.appendChild(el('div', { class: 'recipe-item' }, [
+        el('span', { text: r.title }),
+        el('button', { class: 'btn btn-ghost', text: '자세히', onclick: () => { state.detailId = r.id; render(); window.scrollTo(0, 0); } })
+      ]));
+    });
+    children.push(list);
+  }
+
+  if (!children.length) return el('div');
+  return el('div', { class: 'card' }, children);
 }
 
-function recipeView() {
-  const r = RECIPES.find(x => x.id === state.recipeId);
-  const b = BOARDS.find(x => x.id === r.board_id);
-  const parts = r.parts.map(p => `<li>${esc(p)}</li>`).join('');
-  const wiring = r.wiring.map(w =>
-    `<tr><td>${esc(w.from)}</td><td>→</td><td>${esc(w.to)}</td></tr>`
-  ).join('');
-  const cautions = r.cautions.map(c => `<li>${esc(c)}</li>`).join('');
-  const spec = b ? `
-    <tr><th>로직 전압</th><td>${esc(b.spec.logic)}</td></tr>
-    <tr><th>핀당 전류</th><td>${esc(b.spec.pinCurrent)}</td></tr>
-    <tr><th>전원 입력</th><td>${esc(b.spec.powerIn)}</td></tr>` : '';
-  return `
-    <button class="back" data-action="back-results">← 찾은 레시피</button>
-    <div class="card">
-      <h2>${esc(r.title)}</h2>
-      <p class="muted">${b ? esc(b.name) : ''}</p>
-      <h3>필요한 전압</h3>
-      <p>${esc(r.voltage)}</p>
-      <h3>예상 전류</h3>
-      <p>${esc(r.current)}</p>
-      <h3>부품</h3>
-      <ul>${parts}</ul>
-      <h3>연결 순서</h3>
-      <table>${wiring}</table>
-      <h3>코드</h3>
-      <pre>${esc(r.code)}</pre>
-      <h3>주의할 점</h3>
-      <ul>${cautions}</ul>
-      ${spec ? `<h3>보드 사양</h3><table>${spec}</table>` : ''}
-    </div>
-    <div class="disclaimer">
-      AI 판단이 아닌 준비된 레시피입니다. 실제 배선 전에 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.
-    </div>`;
+function detailView(r) {
+  if (!r) {
+    state.detailId = null;
+    return el('div', { class: 'card' }, [el('p', { text: '레시피를 찾을 수 없습니다.' })]);
+  }
+  const back = el('button', { class: 'btn btn-ghost', text: '← 돌아가기', onclick: () => { state.detailId = null; render(); } });
+
+  const wiring = el('table', { class: 'wire' }, r.wiring.map(w =>
+    el('tr', null, [el('td', { text: w.from }), el('td', { text: '→' }), el('td', { text: w.to })])
+  ));
+
+  const specBoard = BOARDS.find(b => b.id === r.board_id);
+  const spec = specBoard && specBoard.spec ? el('table', null, [
+    el('tr', null, [el('th', { text: '로직 전압' }), el('td', { text: specBoard.spec.logic })]),
+    el('tr', null, [el('th', { text: '핀당 전류' }), el('td', { text: specBoard.spec.pinCurrent })]),
+    el('tr', null, [el('th', { text: '전원 입력' }), el('td', { text: specBoard.spec.powerIn })])
+  ]) : null;
+
+  const children = [
+    el('div', { class: 'detail-head' }, [
+      el('div', null, [el('h2', { text: r.title }), el('p', { class: 'muted', text: boardName(r.board_id) })]),
+    ]),
+    back,
+    el('div', { class: 'section-title', text: '필요한 전압' }),
+    el('p', { text: r.voltage }),
+    el('div', { class: 'section-title', text: '예상 전류' }),
+    el('p', { text: r.current }),
+    el('div', { class: 'section-title', text: '부품' }),
+    el('ul', null, r.parts.map(p => el('li', { text: p }))),
+    el('div', { class: 'section-title', text: '연결 순서' }),
+    wiring,
+    el('div', { class: 'section-title', text: '코드' }),
+    el('pre', null, [el('code', { text: r.code })]),
+    el('div', { class: 'section-title', text: '주의할 점' }),
+    el('ul', null, r.cautions.map(c => el('li', { text: c })))
+  ];
+  if (spec) {
+    children.push(el('div', { class: 'section-title', text: '보드 사양' }));
+    children.push(spec);
+  }
+
+  return el('div', { class: 'card' }, children);
 }
 
 function uploadView() {
-  const preview = state.previewUrl
-    ? `<img class="preview" src="${state.previewUrl}" alt="업로드한 회로도 미리보기">
-       <p class="muted">${esc(state.fileName)}</p>`
-    : '';
-  return `
-    <button class="back" data-go="home">← 처음으로</button>
-    <div class="card">
-      <h2>회로도 업로드</h2>
-      <input type="file" id="circuit-file" accept="image/*">
-      <p class="muted">지금은 미리보기만 됩니다. 회로도 인식은 추후 연결할 예정입니다.</p>
-      ${preview}
-    </div>`;
-}
-
-// ===== 렌더 =====
-function render() {
-  let html = '';
-  if (state.screen === 'home') html = homeView();
-  else if (state.screen === 'ask') html = askView();
-  else if (state.screen === 'recipe') html = recipeView();
-  else if (state.screen === 'upload') html = uploadView();
-  app.innerHTML = html;
-}
-
-// ===== 이벤트 =====
-app.addEventListener('click', e => {
-  const goBtn = e.target.closest('[data-go]');
-  if (goBtn) {
-    const target = goBtn.dataset.go;
-    if (target === 'ask') return go('ask', { results: [] });
-    return go(target);
-  }
-
-  const action = e.target.closest('[data-action]');
-  if (action) {
-    if (action.dataset.action === 'search') {
-      const boardSel = document.getElementById('board-select');
-      const q = document.getElementById('question').value;
-      state.boardId = boardSel.value || null;
-      state.question = q;
-      state.results = state.boardId ? searchRecipes(state.boardId, q) : [];
-      return render();
-    }
-    if (action.dataset.action === 'back-results') return go('ask');
-  }
-
-  const recipe = e.target.closest('[data-recipe]');
-  if (recipe) {
-    e.preventDefault();
-    return go('recipe', { recipeId: recipe.dataset.recipe });
-  }
-});
-
-app.addEventListener('change', e => {
-  if (e.target.id === 'circuit-file') {
-    const file = e.target.files[0];
+  const input = el('input', { type: 'file', accept: 'image/*' });
+  input.addEventListener('change', () => {
+    const file = input.files[0];
     if (!file) return;
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
     state.previewUrl = URL.createObjectURL(file);
     state.fileName = file.name;
     render();
-  }
-});
+  });
 
-// ===== 시작: 데이터 불러오기 =====
+  const children = [
+    el('div', { class: 'section-title', text: '회로도 업로드 (미리보기)' }),
+    input,
+    el('p', { class: 'muted', text: '회로도 인식은 준비 중입니다. 지금은 올린 파일을 미리 볼 수만 있습니다.' })
+  ];
+  if (state.previewUrl) {
+    children.push(el('img', { class: 'preview', src: state.previewUrl, alt: '업로드한 회로도' }));
+    children.push(el('p', { class: 'muted', text: state.fileName }));
+  }
+
+  return el('details', null, [
+    el('summary', { text: '회로도 업로드' }),
+    el('div', { class: 'card', style: 'margin-top:10px' }, children)
+  ]);
+}
+
+// ===== 질문 처리 =====
+async function submitQuestion() {
+  const question = state.question.trim();
+  state.error = '';
+  state.answer = '';
+  state.fallback = [];
+
+  if (!state.boardId) {
+    state.error = '보드를 먼저 선택해 주세요.';
+    return render();
+  }
+  if (!question) {
+    state.error = '무엇을 만들고 싶은지 입력해 주세요.';
+    return render();
+  }
+
+  state.busy = true;
+  render();
+
+  try {
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boardId: state.boardId, question })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.answer) {
+      state.answer = data.answer;
+    } else {
+      throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
+    }
+  } catch (err) {
+    // AI 연결이 안 되면 준비된 레시피 검색으로 대체
+    state.error = err.message;
+    state.fallback = searchRecipes(state.boardId, question);
+    if (!state.fallback.length) {
+      state.error += ' 준비된 레시피 중에도 맞는 항목이 없습니다. 질문을 다르게 적어 보세요.';
+    }
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+// ===== 시작 =====
 Promise.all([
   fetch('data/boards.json').then(r => r.json()),
   fetch('data/recipes.json').then(r => r.json())
@@ -227,7 +356,8 @@ Promise.all([
   RECIPES = recipesData.recipes;
   render();
 }).catch(() => {
-  app.innerHTML = `<div class="card"><p>데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p></div>`;
+  document.getElementById('app').innerHTML =
+    '<div class="card"><p class="error">데이터를 불러오지 못했습니다. 새로고침해 주세요.</p></div>';
 });
 </script>
 </body>
