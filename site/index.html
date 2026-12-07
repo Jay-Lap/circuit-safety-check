@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회로 안전 체크</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;margin:0;background:#f4f5f7;color:#1d1f23}
+  header{background:#1d3557;color:#fff;padding:16px 20px}
+  header h1{margin:0;font-size:18px}
+  main{max-width:720px;margin:0 auto;padding:20px}
+  .card{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h2{margin:0 0 12px;font-size:17px}
+  h3{margin:18px 0 8px;font-size:15px;color:#1d3557}
+  button{background:#1d3557;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:15px;cursor:pointer;margin:4px 0;width:100%;text-align:left}
+  button.secondary{background:#e7ebf1;color:#1d1f23}
+  button.back{background:none;color:#1d3557;width:auto;padding:4px 0;font-size:14px}
+  select,input,textarea{width:100%;padding:10px;border:1px solid #c9ced6;border-radius:8px;font-size:15px;box-sizing:border-box;margin-bottom:10px;font-family:inherit}
+  textarea{min-height:80px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{border-bottom:1px solid #e5e8ec;padding:8px;text-align:left;vertical-align:top}
+  th{width:35%;color:#4b5563;font-weight:600}
+  pre{background:#1d1f23;color:#e5e8ec;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
+  ul{padding-left:20px;margin:6px 0;font-size:14px;line-height:1.6}
+  .muted{color:#6b7280;font-size:13px;line-height:1.5}
+  .disclaimer{background:#fff8e1;border:1px solid #f0d37a;border-radius:8px;padding:12px;font-size:13px;line-height:1.6;margin-top:16px}
+  .empty{background:#fff4e5;border:1px solid #f5c26b;border-radius:8px;padding:12px;font-size:14px;line-height:1.6}
+  img.preview{max-width:100%;border-radius:8px;margin-top:12px;border:1px solid #e5e8ec}
+</style>
+</head>
+<body>
+<header><h1>회로 안전 체크</h1></header>
+<main id="app"><p class="muted">불러오는 중...</p></main>
+
+<script>
+// ===== 데이터 =====
+let BOARDS = [];
+let RECIPES = [];
+
+// ===== 상태 =====
+const state = { screen: 'home', boardId: null, question: '', results: [], recipeId: null, previewUrl: null, fileName: null };
+const app = document.getElementById('app');
+
+function esc(text) {
+  const d = document.createElement('div');
+  d.textContent = text == null ? '' : String(text);
+  return d.innerHTML;
+}
+
+function normalize(text) {
+  return String(text).toLowerCase().replace(/\s+/g, '');
+}
+
+// 질문과 레시피 키워드를 비교해 점수를 매깁니다. (LLM 없이 키워드 매칭)
+function searchRecipes(boardId, question) {
+  const q = normalize(question);
+  if (!q) return [];
+  return RECIPES
+    .filter(r => r.board_id === boardId)
+    .map(r => {
+      let score = 0;
+      r.keywords.forEach(k => { if (q.includes(normalize(k))) score += 1; });
+      const titleWords = r.title.split(/\s+/).filter(w => w.length >= 2);
+      titleWords.forEach(w => { if (q.includes(normalize(w))) score += 1; });
+      return { recipe: r, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(x => x.recipe);
+}
+
+function go(screen, extra) {
+  Object.assign(state, { screen }, extra || {});
+  render();
+}
+
+// ===== 화면 =====
+function homeView() {
+  return `
+    <div class="card">
+      <h2>무엇을 도와드릴까요?</h2>
+      <button data-go="ask">질문하기 (보드와 만들고 싶은 것 입력)</button>
+      <button class="secondary" data-go="upload">회로도 업로드 (미리보기)</button>
+    </div>
+    <p class="muted">이 도구는 준비된 레시피를 찾아 보여 줍니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.</p>`;
+}
+
+function askView() {
+  const options = BOARDS.map(b =>
+    `<option value="${esc(b.id)}" ${state.boardId === b.id ? 'selected' : ''}>${esc(b.name)}</option>`
+  ).join('');
+  return `
+    <button class="back" data-go="home">← 처음으로</button>
+    <div class="card">
+      <h2>질문하기</h2>
+      <label class="muted">사용할 보드</label>
+      <select id="board-select"><option value="">보드를 고르세요</option>${options}</select>
+      <label class="muted">만들고 싶은 것</label>
+      <textarea id="question" placeholder="예: 라인 따라 움직이는 로봇을 만들고 싶어요">${esc(state.question)}</textarea>
+      <button data-action="search">찾아보기</button>
+    </div>
+    ${state.results.length || state.question ? resultsView() : ''}`;
+}
+
+function resultsView() {
+  if (!state.boardId) return `<div class="card"><p class="muted">보드를 먼저 고르세요.</p></div>`;
+  if (state.results.length === 0) {
+    const all = RECIPES.filter(r => r.board_id === state.boardId);
+    const list = all.length
+      ? `<p>이 보드의 준비된 레시피:</p><ul>${all.map(r => `<li><a href="#" data-recipe="${esc(r.id)}">${esc(r.title)}</a></li>`).join('')}</ul>`
+      : `<p class="muted">이 보드의 레시피는 아직 준비되지 않았습니다.</p>`;
+    return `<div class="card"><div class="empty">질문과 맞는 준비된 답이 없습니다. 질문을 다르게 적어 보거나 아래 목록을 확인해 주세요.</div>${list}</div>`;
+  }
+  const items = state.results.map(r =>
+    `<button class="secondary" data-recipe="${esc(r.id)}">${esc(r.title)}</button>`
+  ).join('');
+  return `<div class="card"><h2>찾은 레시피</h2>${items}</div>`;
+}
+
+function recipeView() {
+  const r = RECIPES.find(x => x.id === state.recipeId);
+  const b = BOARDS.find(x => x.id === r.board_id);
+  const parts = r.parts.map(p => `<li>${esc(p)}</li>`).join('');
+  const wiring = r.wiring.map(w =>
+    `<tr><td>${esc(w.from)}</td><td>→</td><td>${esc(w.to)}</td></tr>`
+  ).join('');
+  const cautions = r.cautions.map(c => `<li>${esc(c)}</li>`).join('');
+  const spec = b ? `
+    <tr><th>로직 전압</th><td>${esc(b.spec.logic)}</td></tr>
+    <tr><th>핀당 전류</th><td>${esc(b.spec.pinCurrent)}</td></tr>
+    <tr><th>전원 입력</th><td>${esc(b.spec.powerIn)}</td></tr>` : '';
+  return `
+    <button class="back" data-action="back-results">← 찾은 레시피</button>
+    <div class="card">
+      <h2>${esc(r.title)}</h2>
+      <p class="muted">${b ? esc(b.name) : ''}</p>
+      <h3>필요한 전압</h3>
+      <p>${esc(r.voltage)}</p>
+      <h3>예상 전류</h3>
+      <p>${esc(r.current)}</p>
+      <h3>부품</h3>
+      <ul>${parts}</ul>
+      <h3>연결 순서</h3>
+      <table>${wiring}</table>
+      <h3>코드</h3>
+      <pre>${esc(r.code)}</pre>
+      <h3>주의할 점</h3>
+      <ul>${cautions}</ul>
+      ${spec ? `<h3>보드 사양</h3><table>${spec}</table>` : ''}
+    </div>
+    <div class="disclaimer">
+      AI 판단이 아닌 준비된 레시피입니다. 실제 배선 전에 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.
+    </div>`;
+}
+
+function uploadView() {
+  const preview = state.previewUrl
+    ? `<img class="preview" src="${state.previewUrl}" alt="업로드한 회로도 미리보기">
+       <p class="muted">${esc(state.fileName)}</p>`
+    : '';
+  return `
+    <button class="back" data-go="home">← 처음으로</button>
+    <div class="card">
+      <h2>회로도 업로드</h2>
+      <input type="file" id="circuit-file" accept="image/*">
+      <p class="muted">지금은 미리보기만 됩니다. 회로도 인식은 추후 연결할 예정입니다.</p>
+      ${preview}
+    </div>`;
+}
+
+// ===== 렌더 =====
+function render() {
+  let html = '';
+  if (state.screen === 'home') html = homeView();
+  else if (state.screen === 'ask') html = askView();
+  else if (state.screen === 'recipe') html = recipeView();
+  else if (state.screen === 'upload') html = uploadView();
+  app.innerHTML = html;
+}
+
+// ===== 이벤트 =====
+app.addEventListener('click', e => {
+  const goBtn = e.target.closest('[data-go]');
+  if (goBtn) {
+    const target = goBtn.dataset.go;
+    if (target === 'ask') return go('ask', { results: [] });
+    return go(target);
+  }
+
+  const action = e.target.closest('[data-action]');
+  if (action) {
+    if (action.dataset.action === 'search') {
+      const boardSel = document.getElementById('board-select');
+      const q = document.getElementById('question').value;
+      state.boardId = boardSel.value || null;
+      state.question = q;
+      state.results = state.boardId ? searchRecipes(state.boardId, q) : [];
+      return render();
+    }
+    if (action.dataset.action === 'back-results') return go('ask');
+  }
+
+  const recipe = e.target.closest('[data-recipe]');
+  if (recipe) {
+    e.preventDefault();
+    return go('recipe', { recipeId: recipe.dataset.recipe });
+  }
+});
+
+app.addEventListener('change', e => {
+  if (e.target.id === 'circuit-file') {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl = URL.createObjectURL(file);
+    state.fileName = file.name;
+    render();
+  }
+});
+
+// ===== 시작: 데이터 불러오기 =====
+Promise.all([
+  fetch('data/boards.json').then(r => r.json()),
+  fetch('data/recipes.json').then(r => r.json())
+]).then(([boardsData, recipesData]) => {
+  BOARDS = boardsData.boards;
+  RECIPES = recipesData.recipes;
+  render();
+}).catch(() => {
+  app.innerHTML = `<div class="card"><p>데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.</p></div>`;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "verified": false,
+  "note": "연결 순서와 코드는 직접 검증한 뒤 사용하세요. 실제 배선 전에 부품 데이터시트를 확인해야 합니다.",
+  "recipes": [
+    {
+      "id": "uno-line-tracer",
+      "board_id": "arduino-uno-r3",
+      "title": "라인트레이서 (검은 라인 따라가기)",
+      "keywords": ["라인트레이서", "라인", "선 따라", "자율주행", "바퀴", "로봇", "모터", "자동차", "트레이서"],
+      "voltage": "로직 5V / 모터 전원은 배터리 6~7.4V (아두이노 5V 핀으로 모터를 돌리지 마세요)",
+      "current": "모터 시동 순간 전류가 큽니다. 배터리와 드라이버의 허용 전류를 확인하세요.",
+      "parts": ["아두이노 우노 R3", "모터 드라이버 (L298N 또는 TB6612FNG)", "DC 기어드 모터 2개와 바퀴 2개", "라인 센서 모듈 2개 (TCRT5000)", "배터리 팩 (6~7.4V)", "점퍼선", "검은색 테이프 (라인용)"],
+      "wiring": [
+        { "from": "왼쪽 센서 OUT", "to": "아두이노 D2" },
+        { "from": "오른쪽 센서 OUT", "to": "아두이노 D3" },
+        { "from": "센서 VCC", "to": "아두이노 5V" },
+        { "from": "센서 GND", "to": "아두이노 GND" },
+        { "from": "아두이노 D9", "to": "드라이버 ENA (왼쪽 속도)" },
+        { "from": "아두이노 D8", "to": "드라이버 IN1 (왼쪽 방향)" },
+        { "from": "아두이노 D7", "to": "드라이버 IN2 (왼쪽 방향)" },
+        { "from": "아두이노 D10", "to": "드라이버 ENB (오른쪽 속도)" },
+        { "from": "아두이노 D12", "to": "드라이버 IN3 (오른쪽 방향)" },
+        { "from": "아두이노 D11", "to": "드라이버 IN4 (오른쪽 방향)" },
+        { "from": "배터리 (+)", "to": "드라이버 12V(VS) 단자" },
+        { "from": "배터리 (−)", "to": "드라이버 GND, 아두이노 GND (공통 GND)" }
+      ],
+      "code": "const int SENSOR_L = 2;\nconst int SENSOR_R = 3;\nconst int ENA = 9,  IN1 = 8,  IN2 = 7;\nconst int ENB = 10, IN3 = 12, IN4 = 11;\nconst int SPEED = 150;\n\nvoid setup() {\n  pinMode(SENSOR_L, INPUT);\n  pinMode(SENSOR_R, INPUT);\n  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);\n  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);\n}\n\nvoid forward() {\n  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, SPEED);\n  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, SPEED);\n}\n\nvoid turnLeft() {\n  analogWrite(ENA, 0);\n  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, SPEED);\n}\n\nvoid turnRight() {\n  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, SPEED);\n  analogWrite(ENB, 0);\n}\n\nvoid loop() {\n  bool left  = digitalRead(SENSOR_L) == HIGH;\n  bool right = digitalRead(SENSOR_R) == HIGH;\n\n  if (left && !right)      turnLeft();\n  else if (!left && right) turnRight();\n  else                     forward();\n}",
+      "cautions": [
+        "테스트 전에 바퀴를 바닥에서 띄우고 센서 값과 모터 방향을 먼저 확인하세요.",
+        "센서 모듈에 따라 HIGH/LOW가 반대일 수 있습니다. 검은 라인 위에서 값이 반대로 나오면 판단 조건을 뒤집으세요.",
+        "L298N은 5V 레귤레이터 점퍼 설정에 따라 아두이노 5V 연결 방식이 달라집니다. 점퍼 상태를 먼저 확인하세요.",
+        "배터리 극성을 반대로 꽂으면 드라이버와 아두이노가 손상될 수 있습니다."
+      ]
+    },
+    {
+      "id": "uno-led-blink",
+      "board_id": "arduino-uno-r3",
+      "title": "LED 점멸 (기초)",
+      "keywords": ["led", "엘이디", "깜빡", "점멸", "blink", "불", "켜기", "끄기", "처음", "입문"],
+      "voltage": "5V",
+      "current": "약 13mA (적색 LED, 순방향 전압 2V 가정)",
+      "parts": ["아두이노 우노 R3", "LED 1개", "220Ω 저항 1개", "점퍼선 2개"],
+      "wiring": [
+        { "from": "아두이노 D13", "to": "220Ω 저항 한쪽 끝" },
+        { "from": "220Ω 저항 다른 쪽 끝", "to": "LED 긴 다리 (+)" },
+        { "from": "LED 짧은 다리 (−)", "to": "아두이노 GND" }
+      ],
+      "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "cautions": [
+        "LED 방향을 확인하세요. 긴 다리가 +입니다.",
+        "저항 없이 LED를 핀에 직접 연결하지 마세요.",
+        "핀당 전류는 권장값(20mA)을 넘지 않아야 합니다."
+      ]
+    },
+    {
+      "id": "esp32-led-blink",
+      "board_id": "esp32",
+      "title": "LED 점멸 (ESP32, 3.3V)",
+      "keywords": ["led", "엘이디", "깜빡", "점멸", "blink", "esp32", "esp", "불", "와이파이"],
+      "voltage": "3.3V",
+      "current": "약 6mA (적색 LED, 순방향 전압 2V 가정)",
+      "parts": ["ESP32 DevKit", "LED 1개", "220Ω 저항 1개", "점퍼선 2개"],
+      "wiring": [
+        { "from": "ESP32 GPIO26", "to": "220Ω 저항 한쪽 끝" },
+        { "from": "220Ω 저항 다른 쪽 끝", "to": "LED 긴 다리 (+)" },
+        { "from": "LED 짧은 다리 (−)", "to": "ESP32 GND" }
+      ],
+      "code": "const int LED_PIN = 26;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
+      "cautions": [
+        "ESP32는 3.3V 로직입니다. 5V 신호를 GPIO에 직접 연결하지 마세요.",
+        "보드마다 내장 LED 핀이 다르니 사용하는 보드의 핀 배치를 확인하세요."
+      ]
+    }
+  ]
+}
