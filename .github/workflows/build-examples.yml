@@ -20,5 +20,8 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio
 
+      - name: List XIAO board IDs (for debugging)
+        run: pio boards nordicnrf52 | grep -i -E "xiao|seeed" || true
+
       - name: Compile example sketches for each board
         run: python tools/check_examples.py

@@ -1,19 +1,87 @@
 {
-  "arduino-uno-r3":             {"platform": "atmelavr",      "board": "uno",                 "framework": "arduino"},
-  "arduino-uno-r4-wifi":        {"platform": "renesas-ra",    "board": "uno_r4_wifi",         "framework": "arduino"},
-  "arduino-mega-2560":          {"platform": "atmelavr",      "board": "megaatmega2560",      "framework": "arduino"},
-  "arduino-nano":               {"platform": "atmelavr",      "board": "nanoatmega328",       "framework": "arduino"},
-  "arduino-nano-every":         {"platform": "atmelmegaavr",  "board": "nano_every",          "framework": "arduino"},
-  "arduino-pro-micro-leonardo": {"platform": "atmelavr",      "board": "leonardo",            "framework": "arduino"},
-  "arduino-nano-33-iot":        {"platform": "atmelsam",      "board": "nano_33_iot",         "framework": "arduino"},
-  "arduino-nano-33-ble-sense":  {"platform": "nordicnrf52",   "board": "nano33ble",           "framework": "arduino"},
-  "arduino-due":                {"platform": "atmelsam",      "board": "due",                 "framework": "arduino"},
-  "arduino-giga-r1-wifi":       {"platform": "ststm32",       "board": "giga_r1_m7",          "framework": "arduino"},
-  "esp32":                      {"platform": "espressif32",   "board": "esp32dev",            "framework": "arduino"},
-  "esp8266-nodemcu":            {"platform": "espressif8266", "board": "nodemcuv2",           "framework": "arduino"},
-  "stm32-bluepill-nucleo":      {"platform": "ststm32",       "board": "bluepill_f103c8",     "framework": "arduino"},
-  "teensy-4":                   {"platform": "teensy",        "board": "teensy41",            "framework": "arduino"},
-  "xiao-esp32s3":               {"platform": "espressif32",   "board": "seeed_xiao_esp32s3",  "framework": "arduino"},
-  "xiao-nrf52840":              {"platform": "nordicnrf52",   "board": "xiaoble",             "framework": "arduino"},
-  "raspberry-pi-pico":          {"platform": "raspberrypi",   "board": "pico",                "framework": "arduino"}
+  "arduino-uno-r3": {
+    "platform": "atmelavr",
+    "board": "uno",
+    "framework": "arduino"
+  },
+  "arduino-uno-r4-wifi": {
+    "platform": "renesas-ra",
+    "board": "uno_r4_wifi",
+    "framework": "arduino"
+  },
+  "arduino-mega-2560": {
+    "platform": "atmelavr",
+    "board": "megaatmega2560",
+    "framework": "arduino"
+  },
+  "arduino-nano": {
+    "platform": "atmelavr",
+    "board": "nanoatmega328",
+    "framework": "arduino"
+  },
+  "arduino-nano-every": {
+    "platform": "atmelmegaavr",
+    "board": "nano_every",
+    "framework": "arduino"
+  },
+  "arduino-pro-micro-leonardo": {
+    "platform": "atmelavr",
+    "board": "leonardo",
+    "framework": "arduino"
+  },
+  "arduino-nano-33-iot": {
+    "platform": "atmelsam",
+    "board": "nano_33_iot",
+    "framework": "arduino"
+  },
+  "arduino-nano-33-ble-sense": {
+    "platform": "nordicnrf52",
+    "board": "nano33ble",
+    "framework": "arduino"
+  },
+  "arduino-due": {
+    "platform": "atmelsam",
+    "board": "due",
+    "framework": "arduino"
+  },
+  "arduino-giga-r1-wifi": {
+    "platform": "ststm32",
+    "board": "giga_r1_m7",
+    "framework": "arduino"
+  },
+  "esp32": {
+    "platform": "espressif32",
+    "board": "esp32dev",
+    "framework": "arduino"
+  },
+  "esp8266-nodemcu": {
+    "platform": "espressif8266",
+    "board": "nodemcuv2",
+    "framework": "arduino"
+  },
+  "stm32-bluepill-nucleo": {
+    "platform": "ststm32",
+    "board": "bluepill_f103c8",
+    "framework": "arduino"
+  },
+  "teensy-4": {
+    "platform": "teensy",
+    "board": "teensy41",
+    "framework": "arduino"
+  },
+  "xiao-esp32s3": {
+    "platform": "espressif32",
+    "board": "seeed_xiao_esp32s3",
+    "framework": "arduino"
+  },
+  "xiao-nrf52840": {
+    "platform": "nordicnrf52",
+    "board": "seeed_xiao",
+    "framework": "arduino"
+  },
+  "raspberry-pi-pico": {
+    "platform": "raspberrypi",
+    "board": "pico",
+    "framework": "arduino"
+  }
 }
