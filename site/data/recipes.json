@@ -7,44 +7,133 @@
       "id": "uno-line-tracer",
       "board_id": "arduino-uno-r3",
       "title": "라인트레이서 (검은 라인 따라가기)",
-      "keywords": ["라인트레이서", "라인", "선 따라", "자율주행", "바퀴", "로봇", "모터", "자동차", "트레이서"],
+      "keywords": [
+        "라인트레이서",
+        "라인",
+        "선 따라",
+        "자율주행",
+        "바퀴",
+        "로봇",
+        "모터",
+        "자동차",
+        "트레이서"
+      ],
       "voltage": "로직 5V / 모터 전원은 배터리 6~7.4V (아두이노 5V 핀으로 모터를 돌리지 마세요)",
       "current": "모터 시동 순간 전류가 큽니다. 배터리와 드라이버의 허용 전류를 확인하세요.",
-      "parts": ["아두이노 우노 R3", "모터 드라이버 (L298N 또는 TB6612FNG)", "DC 기어드 모터 2개와 바퀴 2개", "라인 센서 모듈 2개 (TCRT5000)", "배터리 팩 (6~7.4V)", "점퍼선", "검은색 테이프 (라인용)"],
-      "wiring": [
-        { "from": "왼쪽 센서 OUT", "to": "아두이노 D2" },
-        { "from": "오른쪽 센서 OUT", "to": "아두이노 D3" },
-        { "from": "센서 VCC", "to": "아두이노 5V" },
-        { "from": "센서 GND", "to": "아두이노 GND" },
-        { "from": "아두이노 D9", "to": "드라이버 ENA (왼쪽 속도)" },
-        { "from": "아두이노 D8", "to": "드라이버 IN1 (왼쪽 방향)" },
-        { "from": "아두이노 D7", "to": "드라이버 IN2 (왼쪽 방향)" },
-        { "from": "아두이노 D10", "to": "드라이버 ENB (오른쪽 속도)" },
-        { "from": "아두이노 D12", "to": "드라이버 IN3 (오른쪽 방향)" },
-        { "from": "아두이노 D11", "to": "드라이버 IN4 (오른쪽 방향)" },
-        { "from": "배터리 (+)", "to": "드라이버 12V(VS) 단자" },
-        { "from": "배터리 (−)", "to": "드라이버 GND, 아두이노 GND (공통 GND)" }
+      "parts": [
+        "아두이노 우노 R3",
+        "모터 드라이버 (L298N 또는 TB6612FNG)",
+        "DC 기어드 모터 2개와 바퀴 2개",
+        "라인 센서 모듈 4개 (TCRT5000)",
+        "배터리 팩 (6~7.4V)",
+        "점퍼선",
+        "검은색 테이프 (라인용)"
       ],
-      "code": "const int SENSOR_L = 2;\nconst int SENSOR_R = 3;\nconst int ENA = 9,  IN1 = 8,  IN2 = 7;\nconst int ENB = 10, IN3 = 12, IN4 = 11;\nconst int SPEED = 150;\n\nvoid setup() {\n  pinMode(SENSOR_L, INPUT);\n  pinMode(SENSOR_R, INPUT);\n  pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);\n  pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);\n}\n\nvoid forward() {\n  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, SPEED);\n  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, SPEED);\n}\n\nvoid turnLeft() {\n  analogWrite(ENA, 0);\n  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, SPEED);\n}\n\nvoid turnRight() {\n  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, SPEED);\n  analogWrite(ENB, 0);\n}\n\nvoid loop() {\n  bool left  = digitalRead(SENSOR_L) == HIGH;\n  bool right = digitalRead(SENSOR_R) == HIGH;\n\n  if (left && !right)      turnLeft();\n  else if (!left && right) turnRight();\n  else                     forward();\n}",
+      "wiring": [
+        {
+          "from": "맨 왼쪽 센서 OUT",
+          "to": "아두이노 A0"
+        },
+        {
+          "from": "안쪽 왼쪽 센서 OUT",
+          "to": "아두이노 A1"
+        },
+        {
+          "from": "안쪽 오른쪽 센서 OUT",
+          "to": "아두이노 A2"
+        },
+        {
+          "from": "맨 오른쪽 센서 OUT",
+          "to": "아두이노 A3"
+        },
+        {
+          "from": "센서 4개 VCC",
+          "to": "아두이노 5V"
+        },
+        {
+          "from": "센서 4개 GND",
+          "to": "아두이노 GND"
+        },
+        {
+          "from": "아두이노 D5",
+          "to": "드라이버 ENA (왼쪽 속도)"
+        },
+        {
+          "from": "아두이노 D9",
+          "to": "드라이버 IN1 (왼쪽 전진)"
+        },
+        {
+          "from": "아두이노 D8",
+          "to": "드라이버 IN2 (왼쪽 후진)"
+        },
+        {
+          "from": "아두이노 D10",
+          "to": "드라이버 ENB (오른쪽 속도)"
+        },
+        {
+          "from": "아두이노 D7",
+          "to": "드라이버 IN3 (오른쪽 전진)"
+        },
+        {
+          "from": "아두이노 D6",
+          "to": "드라이버 IN4 (오른쪽 후진)"
+        },
+        {
+          "from": "배터리 (+)",
+          "to": "드라이버 12V(VS) 단자"
+        },
+        {
+          "from": "배터리 (−)",
+          "to": "드라이버 GND, 아두이노 GND (공통 GND)"
+        }
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 모터 핀 설정 ---\n#define ENA 5   // 모터 1 속도 (PWM)\n#define IN1 9   // 모터 1 전진\n#define IN2 8   // 모터 1 후진\n#define IN3 7   // 모터 2 전진\n#define IN4 6   // 모터 2 후진\n#define ENB 10  // 모터 2 속도 (PWM)\n\n// --- 센서 핀 설정 ---\n#define SLL A0  // 맨 왼쪽\n#define SL  A1  // 안쪽 왼쪽\n#define SR  A2  // 안쪽 오른쪽\n#define SRR A3  // 맨 오른쪽\n\n#define DETECTED 1  // 검은선 감지 기준값\n\n// --- 속도 세팅 (0~255) ---\nconst int SPD_STRAIGHT    = 255; // 직선 최고 속도\nconst int SPD_SMOOTH_OUT  = 255; // 완만 코너 외측\nconst int SPD_SMOOTH_IN   = 130; // 완만 코너 내측\nconst int SPD_SHARP_OUT   = 240; // 급커브 외측\nconst int SPD_SHARP_IN    = -60; // 급커브 내측\nconst int SPD_RECOVER_OUT = 220; // 이탈 복귀 외측\nconst int SPD_RECOVER_IN  = -80; // 이탈 복귀 내측\n\nint lastDir = 0; // 0: 직진, 1: 좌회전, 2: 우회전\n\n// ★ 첫 번째 가로선(8자 진입)인지 구분하기 위한 변수\nbool isFirstStop = true;\n\nvoid setMotor(int lSpeed, int rSpeed);\n\nvoid setup() {\n  pinMode(ENA, OUTPUT); pinMode(ENB, OUTPUT);\n  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);\n  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);\n\n  pinMode(SLL, INPUT); pinMode(SL, INPUT);\n  pinMode(SR, INPUT);  pinMode(SRR, INPUT);\n}\n\nvoid loop() {\n  int sll = digitalRead(SLL);\n  int sl  = digitalRead(SL);\n  int sr  = digitalRead(SR);\n  int srr = digitalRead(SRR);\n\n  // 1. [가로선 감지] 4개 센서 모두 감지 시 3초 정지\n  if (sll == DETECTED && sl == DETECTED && sr == DETECTED && srr == DETECTED) {\n    setMotor(0, 0);       // 모터 정지\n    delay(3000);          // 3초 대기\n\n    // ★ 첫 번째 만난 가로선일 때 (8자 진입로 탐색 기동)\n    if (isFirstStop == true) {\n      // 1단계: 정지선 굵기를 완전히 빠져나오기 위해 아주 살짝만 직진\n      setMotor(150, 150);\n      delay(80);\n\n      // 2단계: 와리가리 전진 (우-좌-우 패턴으로 센서 탐색 범위를 넓힘)\n      // 오른쪽으로 머리를 비틀며 전진\n      setMotor(200, 50);\n      delay(160);\n\n      // 왼쪽으로 머리를 비틀며 전진 (자세 보정용이므로 이탈하지 않게 시간 단축)\n      setMotor(50, 200);\n      delay(120);\n\n      // ★ 3단계: 덜 꺾이는 문제 해결! 오른쪽 바퀴를 역회전(-100)시켜 확 꺾어버림\n      setMotor(200, -100);\n      delay(200); // 꺾이는 각도가 모자라면 이 숫자를 250, 300으로 팍팍 늘리세요!\n\n      lastDir = 2; // 최종적으로 우회전 상태를 기억시켜 우측 라인을 꽉 물게 유도\n      isFirstStop = false; // 진입 완료 기록\n    }\n    // ★ 두 번째 이후 가로선일 때 (결승선 등)\n    else {\n      setMotor(SPD_STRAIGHT, SPD_STRAIGHT);\n      delay(150);\n      lastDir = 0;\n    }\n  }\n  // 2. [8자 교차로(X자) 직진 돌파]\n  else if (isFirstStop == false &&\n          ((sll == DETECTED && srr == DETECTED) ||\n           (sll == DETECTED && sl == DETECTED && sr == DETECTED) ||\n           (srr == DETECTED && sr == DETECTED && sl == DETECTED))) {\n    setMotor(SPD_STRAIGHT, SPD_STRAIGHT);\n    delay(130); // 대각선 씹고 넘어가기\n    lastDir = 0;\n  }\n  // 3. [급격한 좌회전] 맨 왼쪽(SLL) 단독 감지\n  else if (sll == DETECTED && srr != DETECTED) {\n    setMotor(SPD_SHARP_IN, SPD_SHARP_OUT);\n    lastDir = 1;\n  }\n  // 4. [우측 급회전 및 8자 라인 추종] 맨 오른쪽(SRR) 감지\n  else if (srr == DETECTED && sll != DETECTED) {\n    setMotor(SPD_SHARP_OUT, SPD_SHARP_IN);\n    lastDir = 2;\n  }\n  // 5. [완만한 좌회전] 안쪽 왼쪽(SL)만 감지\n  else if (sl == DETECTED && sr != DETECTED) {\n    setMotor(SPD_SMOOTH_IN, SPD_SMOOTH_OUT);\n    lastDir = 1;\n  }\n  // 6. [완만한 우회전] 안쪽 오른쪽(SR)만 감지\n  else if (sr == DETECTED && sl != DETECTED) {\n    setMotor(SPD_SMOOTH_OUT, SPD_SMOOTH_IN);\n    lastDir = 2;\n  }\n  // 7. [직선 고속 주행] 중앙 2개 감지\n  else if (sl == DETECTED && sr == DETECTED) {\n    setMotor(SPD_STRAIGHT, SPD_STRAIGHT);\n    lastDir = 0;\n  }\n  // 8. [코너 이탈 시 복귀 회전]\n  else {\n    if (lastDir == 1) {\n      setMotor(SPD_RECOVER_IN, SPD_RECOVER_OUT);\n    }\n    else if (lastDir == 2) {\n      setMotor(SPD_RECOVER_OUT, SPD_RECOVER_IN);\n    }\n    else {\n      setMotor(0, 0);\n    }\n  }\n}\n\n// 모터 제어 함수 (양수: 전진, 음수: 후진, 0: 정지)\nvoid setMotor(int lSpeed, int rSpeed) {\n  // 모터 1 (왼쪽)\n  if (lSpeed > 0) {\n    digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);\n    analogWrite(ENA, lSpeed);\n  } else if (lSpeed < 0) {\n    digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);\n    analogWrite(ENA, -lSpeed);\n  } else {\n    digitalWrite(IN1, LOW); digitalWrite(IN2, LOW);\n    analogWrite(ENA, 0);\n  }\n\n  // 모터 2 (오른쪽)\n  if (rSpeed > 0) {\n    digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);\n    analogWrite(ENB, rSpeed);\n  } else if (rSpeed < 0) {\n    digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);\n    analogWrite(ENB, -rSpeed);\n  } else {\n    digitalWrite(IN3, LOW); digitalWrite(IN4, LOW);\n    analogWrite(ENB, 0);\n  }\n}\n",
       "cautions": [
         "테스트 전에 바퀴를 바닥에서 띄우고 센서 값과 모터 방향을 먼저 확인하세요.",
         "센서 모듈에 따라 HIGH/LOW가 반대일 수 있습니다. 검은 라인 위에서 값이 반대로 나오면 판단 조건을 뒤집으세요.",
         "L298N은 5V 레귤레이터 점퍼 설정에 따라 아두이노 5V 연결 방식이 달라집니다. 점퍼 상태를 먼저 확인하세요.",
-        "배터리 극성을 반대로 꽂으면 드라이버와 아두이노가 손상될 수 있습니다."
+        "배터리 극성을 반대로 꽂으면 드라이버와 아두이노가 손상될 수 있습니다.",
+        "이 코드는 특정 트랙(8자 라인, 가로선 정지)에 맞춘 값입니다. 트랙이 다르면 속도와 delay 값을 직접 조정하세요.",
+        "센서 감도는 모듈의 가변저항으로 맞추고, 검은 라인에서 DETECTED(1)가 나오는지 먼저 확인하세요."
       ]
     },
     {
       "id": "uno-led-blink",
       "board_id": "arduino-uno-r3",
       "title": "LED 점멸 (기초)",
-      "keywords": ["led", "엘이디", "깜빡", "점멸", "blink", "불", "켜기", "끄기", "처음", "입문"],
+      "keywords": [
+        "led",
+        "엘이디",
+        "깜빡",
+        "점멸",
+        "blink",
+        "불",
+        "켜기",
+        "끄기",
+        "처음",
+        "입문"
+      ],
       "voltage": "5V",
       "current": "약 13mA (적색 LED, 순방향 전압 2V 가정)",
-      "parts": ["아두이노 우노 R3", "LED 1개", "220Ω 저항 1개", "점퍼선 2개"],
+      "parts": [
+        "아두이노 우노 R3",
+        "LED 1개",
+        "220Ω 저항 1개",
+        "점퍼선 2개"
+      ],
       "wiring": [
-        { "from": "아두이노 D13", "to": "220Ω 저항 한쪽 끝" },
-        { "from": "220Ω 저항 다른 쪽 끝", "to": "LED 긴 다리 (+)" },
-        { "from": "LED 짧은 다리 (−)", "to": "아두이노 GND" }
+        {
+          "from": "아두이노 D13",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "아두이노 GND"
+        }
       ],
       "code": "const int LED_PIN = 13;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
       "cautions": [
@@ -57,14 +146,38 @@
       "id": "esp32-led-blink",
       "board_id": "esp32",
       "title": "LED 점멸 (ESP32, 3.3V)",
-      "keywords": ["led", "엘이디", "깜빡", "점멸", "blink", "esp32", "esp", "불", "와이파이"],
+      "keywords": [
+        "led",
+        "엘이디",
+        "깜빡",
+        "점멸",
+        "blink",
+        "esp32",
+        "esp",
+        "불",
+        "와이파이"
+      ],
       "voltage": "3.3V",
       "current": "약 6mA (적색 LED, 순방향 전압 2V 가정)",
-      "parts": ["ESP32 DevKit", "LED 1개", "220Ω 저항 1개", "점퍼선 2개"],
+      "parts": [
+        "ESP32 DevKit",
+        "LED 1개",
+        "220Ω 저항 1개",
+        "점퍼선 2개"
+      ],
       "wiring": [
-        { "from": "ESP32 GPIO26", "to": "220Ω 저항 한쪽 끝" },
-        { "from": "220Ω 저항 다른 쪽 끝", "to": "LED 긴 다리 (+)" },
-        { "from": "LED 짧은 다리 (−)", "to": "ESP32 GND" }
+        {
+          "from": "ESP32 GPIO26",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "ESP32 GND"
+        }
       ],
       "code": "const int LED_PIN = 26;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}",
       "cautions": [
