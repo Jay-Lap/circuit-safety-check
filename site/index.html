@@ -137,6 +137,23 @@ function searchRecipes(boardId, question) {
     .map(x => x.recipe);
 }
 
+// 보드의 예시 전체 (질문과 맞는 예시가 없을 때와 보드를 고른 직후에 씀)
+function boardExamples(boardId) {
+  return RECIPES.filter(r => r.board_id === boardId);
+}
+
+function boardIntro(boardId) {
+  const list = boardExamples(boardId);
+  if (!list.length) {
+    return { role: 'assistant', content: `${boardName(boardId)}에 준비된 예시가 아직 없습니다. 질문을 적어 주시면 답변해 드릴게요.` };
+  }
+  return {
+    role: 'assistant',
+    content: `${boardName(boardId)}에 준비된 예시 ${list.length}개입니다. 아래에서 고르거나, 질문을 이어서 적어 주세요.`,
+    recipes: list
+  };
+}
+
 function boardName(id) {
   const b = BOARDS.find(x => x.id === id);
   return b ? b.name : '';
@@ -181,8 +198,8 @@ function chatView() {
   });
   select.addEventListener('change', () => {
     state.boardId = select.value;
-    state.messages = [];  // 보드가 바뀌면 새 대화로 시작
     state.error = '';
+    state.messages = state.boardId ? [boardIntro(state.boardId)] : [];  // 보드가 바뀌면 그 보드 예시부터 보여 줌
     render();
   });
 
@@ -431,11 +448,11 @@ async function sendMessage() {
     state.messages.push({ role: 'assistant', content: data.answer });
   } catch (err) {
     // AI 연결이 안 되면 안내 없이 준비된 레시피를 대화 안에 보여 줌
-    const recipes = searchRecipes(state.boardId, question);
-    if (recipes.length) {
-      state.messages.push({ role: 'assistant', content: '관련 레시피를 보여 드릴게요.', recipes });
+    const matched = searchRecipes(state.boardId, question);
+    if (matched.length) {
+      state.messages.push({ role: 'assistant', content: '관련 레시피를 보여 드릴게요.', recipes: matched });
     } else {
-      state.messages.push({ role: 'assistant', content: '맞는 레시피를 찾지 못했습니다. 질문을 다르게 적어 보세요.' });
+      state.messages.push(boardIntro(state.boardId));
     }
   } finally {
     state.busy = false;
