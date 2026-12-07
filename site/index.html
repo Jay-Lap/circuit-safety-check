@@ -103,6 +103,30 @@ const state = {
 
 const EXAMPLES = ['라인 따라 움직이는 로봇', 'LED 깜빡이게 하기', '버튼 누르면 LED 켜기'];
 
+// 산업현장 예시: 어떤 보드를 골라도 함께 보여 주는 참고용 점검 체크리스트 (배선 지시가 아님)
+const INDUSTRY_CHECKLIST = {
+  id: 'industry-24v-sensor-check',
+  board_id: 'industry',
+  type: 'checklist',
+  title: '산업현장 예시: 24V 센서 배선 전 점검',
+  keywords: ['산업', '현장', '센서', '24v', '배선', '점검', '안전', 'loto'],
+  voltage: '24VDC 센서 기준 (실제 전압 범위는 센서 데이터시트 확인)',
+  current: '—',
+  parts: ['24VDC 근접센서 (데이터시트 준비)', '멀티미터', '잠금·표시(LOTO) 장치'],
+  steps: [
+    '설비 전원을 차단하고 잠금·표시(LOTO) 절차를 따릅니다.',
+    '멀티미터로 무전압을 확인한 뒤 작업합니다.',
+    '센서 데이터시트에서 전압 범위와 극성, 신호선 종류를 확인합니다.',
+    '점검 내용을 작업 기록에 남기고, 담당자 확인 후 전원을 넣습니다.'
+  ],
+  wiring: [],
+  cautions: [
+    '220VAC 등 고전압과 제어반 내부 배선은 자격을 갖춘 담당자가 해야 합니다.',
+    '24V 산업 신호를 MCU 핀에 직접 연결하지 마세요.',
+    '이 내용은 참고용입니다. 현장 안전 규정과 데이터시트를 우선하세요.'
+  ]
+};
+
 // ===== 유틸 =====
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
@@ -125,7 +149,7 @@ function searchRecipes(boardId, question) {
   const q = normalize(question);
   if (!q) return [];
   return RECIPES
-    .filter(r => r.board_id === boardId)
+    .filter(r => r.board_id === boardId || r.board_id === 'industry')
     .map(r => {
       let score = 0;
       r.keywords.forEach(k => { if (q.includes(normalize(k))) score += 1; });
@@ -140,18 +164,23 @@ function searchRecipes(boardId, question) {
 // 보드의 예시: 라인트레이서는 뒤로 보내고 최대 3개 제목만 보여 줌
 function boardExamples(boardId) {
   const list = RECIPES.filter(r => r.board_id === boardId);
-  return list.sort((x, y) => (x.id.includes('line-tracer') ? 1 : 0) - (y.id.includes('line-tracer') ? 1 : 0));
+  list.sort((x, y) => (x.id.includes('line-tracer') ? 1 : 0) - (y.id.includes('line-tracer') ? 1 : 0));
+  return list.concat([INDUSTRY_CHECKLIST]); // 산업현장 예시는 모든 보드에 함께 보여 줌
 }
 
 function boardIntro(boardId) {
-  const list = boardExamples(boardId);
-  if (!list.length) {
-    return { role: 'assistant', content: `${boardName(boardId)}에 준비된 예시가 아직 없습니다. 질문을 적어 주시면 답변해 드릴게요.` };
+  const own = boardExamples(boardId).filter(r => r.board_id === boardId);
+  if (!own.length) {
+    return {
+      role: 'assistant',
+      content: `${boardName(boardId)}에 준비된 예시가 아직 없습니다. 산업현장 예시를 보거나 질문을 적어 주세요.`,
+      options: [INDUSTRY_CHECKLIST]
+    };
   }
   return {
     role: 'assistant',
     content: `${boardName(boardId)} 예시입니다. 하나를 고르면 내용을 보여 드릴게요.`,
-    options: list.slice(0, 3)
+    options: own.slice(0, 3).concat([INDUSTRY_CHECKLIST])
   };
 }
 
@@ -165,6 +194,7 @@ function showExample(recipeId) {
 }
 
 function boardName(id) {
+  if (id === 'industry') return '산업현장 공통';
   const b = BOARDS.find(x => x.id === id);
   return b ? b.name : '';
 }
@@ -340,6 +370,10 @@ function recipeContent(r) {
     children.push(el('div', { class: 'section-title', text: '부품' }));
     children.push(el('ul', null, r.parts.map(p => el('li', { text: p }))));
   }
+  if (r.steps && r.steps.length) {
+    children.push(el('div', { class: 'section-title', text: '점검 순서' }));
+    children.push(el('ol', null, r.steps.map(s => el('li', { text: s }))));
+  }
   if (r.wiring && r.wiring.length) {
     children.push(el('div', { class: 'section-title', text: '연결 순서' }));
     children.push(wiring);
@@ -484,7 +518,7 @@ Promise.all([
   fetch('data/recipes-boards.json').then(r => r.json())
 ]).then(([boardsData, recipesData, boardRecipesData]) => {
   BOARDS = boardsData.boards;
-  RECIPES = recipesData.recipes.concat(boardRecipesData.recipes);
+  RECIPES = recipesData.recipes.concat(boardRecipesData.recipes, [INDUSTRY_CHECKLIST]);
   render();
 }).catch(() => {
   document.getElementById('app').innerHTML =
