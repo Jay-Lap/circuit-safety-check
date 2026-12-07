@@ -36,6 +36,7 @@ def build_one(recipe_id, code, env):
             f"platform = {env['platform']}\n"
             f"board = {env['board']}\n"
             f"framework = {env['framework']}\n"
+            + (f"build_flags = {' '.join(env['build_flags'])}\n" if env.get('build_flags') else '')
         )
     proc = subprocess.run(
         ['pio', 'run', '-d', proj],

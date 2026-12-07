@@ -76,8 +76,14 @@
   },
   "xiao-nrf52840": {
     "platform": "nordicnrf52",
-    "board": "seeed_xiao",
-    "framework": "arduino"
+    "board": "adafruit_feather_nrf52840",
+    "framework": "arduino",
+    "build_flags": [
+      "-DD1=1",
+      "-DD2=2",
+      "-DD3=3"
+    ],
+    "note": "PlatformIO에 XIAO nRF52840 보드 정의가 없어서 같은 nRF52840 칩의 Feather 보드로 컴파일합니다. D1~D3는 빌드 플래그로 임시 정의합니다. 핀 배치는 이 검사로 확인되지 않습니다."
   },
   "raspberry-pi-pico": {
     "platform": "raspberrypi",
