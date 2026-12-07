@@ -302,8 +302,10 @@ const PIO_ENVS = {
 function codeTabs(r) {
   // 아두이노 스케치(setup/loop 구조)가 아니면 C/C++ 네이티브 코드로 보고 빌드 안내를 달리합니다.
   const isArduinoSketch = /void\s+setup\s*\(/.test(r.code || '');
+  const boardWarn = el('p', { class: 'muted', text: '⚠ 이 코드는 ' + boardName(r.board_id) + ' 기준입니다. 핀 이름과 전압이 다른 보드에 그대로 맞지 않으니, 보드를 바꾸면 핀 번호와 전압을 먼저 확인하세요.' });
   if (!isArduinoSketch) {
     return el('div', null, [
+      boardWarn,
       el('p', { class: 'muted', text: '이 보드는 Arduino IDE가 아닌 C/C++ 환경에서 빌드합니다. 빌드 명령과 주의 사항은 코드 맨 위 주석을 확인하세요.' }),
       el('pre', null, [el('code', { text: r.code })])
     ]);
@@ -330,7 +332,7 @@ function codeTabs(r) {
     ideBlock.style.display = 'none'; pioBlock.style.display = '';
   } });
 
-  return el('div', null, [el('div', { class: 'chips' }, [btnIde, btnPio]), ideBlock, pioBlock]);
+  return el('div', null, [boardWarn, el('div', { class: 'chips' }, [btnIde, btnPio]), ideBlock, pioBlock]);
 }
 
 function uploadView() {
