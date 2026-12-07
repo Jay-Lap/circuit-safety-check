@@ -1371,7 +1371,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1456,7 +1456,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1541,7 +1541,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1626,7 +1626,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1711,7 +1711,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1806,7 +1806,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    9   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    9   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -1901,7 +1901,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (5V 입력 절대 금지)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2005,7 +2005,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2099,7 +2099,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2203,7 +2203,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2307,7 +2307,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    26   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    26   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2411,7 +2411,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 12   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    14   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 12   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    14   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2505,7 +2505,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (다수 핀 5V Tolerant 지원)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN PA1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    PC13   // LED 핀\n#define LED_ON     LOW\n#define LED_OFF    HIGH\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN PA1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    PC13   // LED 핀\n#define LED_ON     LOW\n#define LED_OFF    HIGH\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2599,7 +2599,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (5V 입력 절대 금지)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2703,7 +2703,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    D2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    D2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2797,7 +2797,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    LED_BUILTIN   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    LED_BUILTIN   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {
@@ -2901,7 +2901,7 @@
         "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
         "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
       ],
-      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 14   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    15   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 14   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    15   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledState = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledState = !ledState;\n    digitalWrite(LED_PIN, ledState ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
       "verified": null
     },
     {

@@ -66,7 +66,10 @@ def main():
             rows.append((rid, 'PASS', ''))
         else:
             failed = True
-            tail = '\n'.join(log.strip().splitlines()[-15:])
+            lines = log.strip().splitlines()
+            errs = [l for l in lines if re.search(r'error|undefined reference|Error', l)]
+            picked = (errs[:12] or lines[-15:]) + ['...'] + lines[-5:]
+            tail = '\n'.join(picked)
             rows.append((rid, 'FAIL', tail))
         print(f'[{rows[-1][1]}] {rid}', flush=True)
 
