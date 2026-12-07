@@ -64,6 +64,9 @@
 .msg.assistant { align-self: flex-start; background: #f5f6f8; }
 .msg .recipe-list { margin-top: 8px; }
 .chat-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.inline-recipe { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dde1e7; }
+.inline-recipe h3 { margin: 0 0 4px; }
+.msg.assistant .inline-recipe pre { white-space: pre; }
 </style>
 </head>
 <body>
@@ -247,14 +250,12 @@ function messageList() {
       el('div', { class: 'msg-text', text: m.content })
     ]);
     if (m.recipes && m.recipes.length) {
-      const box = el('div', { class: 'recipe-list' });
       m.recipes.forEach(r => {
-        box.appendChild(el('div', { class: 'recipe-item' }, [
-          el('span', { text: r.title }),
-          el('button', { class: 'btn btn-ghost', text: '자세히', onclick: () => { state.detailId = r.id; render(); window.scrollTo(0, 0); } })
-        ]));
+        bubble.appendChild(el('div', { class: 'inline-recipe' }, [
+          el('h3', { text: r.title }),
+          el('p', { class: 'muted', text: boardName(r.board_id) })
+        ].concat(recipeContent(r))));
       });
-      bubble.appendChild(box);
     }
     list.appendChild(bubble);
   });
@@ -268,9 +269,19 @@ function detailView(r) {
     return el('div', { class: 'card' }, [el('p', { text: '레시피를 찾을 수 없습니다.' })]);
   }
   const back = el('button', { class: 'btn btn-ghost', text: '← 돌아가기', onclick: () => { state.detailId = null; render(); } });
+  const children = [
+    el('div', { class: 'detail-head' }, [
+      el('div', null, [el('h2', { text: r.title }), el('p', { class: 'muted', text: boardName(r.board_id) })]),
+    ]),
+    back
+  ].concat(recipeContent(r));
+  return el('div', { class: 'card' }, children);
+}
 
+// 레시피 본문 (상세 화면과 채팅 말풍선에서 같이 씀)
+function recipeContent(r) {
   const isInfo = r.type === 'info';
-  const wiring = el('table', { class: 'wire' }, r.wiring.map(w =>
+  const wiring = el('table', { class: 'wire' }, (r.wiring || []).map(w =>
     el('tr', null, [el('td', { text: w.from }), el('td', { text: '→' }), el('td', { text: w.to })])
   ));
 
@@ -286,10 +297,6 @@ function detailView(r) {
   )) : null;
 
   const children = [
-    el('div', { class: 'detail-head' }, [
-      el('div', null, [el('h2', { text: r.title }), el('p', { class: 'muted', text: boardName(r.board_id) })]),
-    ]),
-    back,
     el('div', { class: 'section-title', text: '필요한 전압' }),
     el('p', { text: r.voltage })
   ];
@@ -310,13 +317,12 @@ function detailView(r) {
     children.push(codeTabs(r));
   }
   children.push(el('div', { class: 'section-title', text: isInfo ? '안내' : '주의할 점' }));
-  children.push(el('ul', null, r.cautions.map(c => el('li', { text: c }))));
+  children.push(el('ul', null, (r.cautions || []).map(c => el('li', { text: c }))));
   if (spec) {
     children.push(el('div', { class: 'section-title', text: '보드 사양' }));
     children.push(spec);
   }
-
-  return el('div', { class: 'card' }, children);
+  return children;
 }
 
 // PlatformIO 환경 정의 (Arduino 계열 보드만 제공)
