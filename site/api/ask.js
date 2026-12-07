@@ -5,6 +5,8 @@
 
 const boardsData = require('../data/boards.json');
 const recipesData = require('../data/recipes.json');
+const boardRecipesData = require('../data/recipes-boards.json');
+const ALL_RECIPES = recipesData.recipes.concat(boardRecipesData.recipes);
 
 const MAX_QUESTION_LENGTH = 300;
 const RATE_LIMIT_PER_MINUTE = 10;
@@ -92,7 +94,7 @@ module.exports = async function handler(req, res) {
   const url = process.env.SOLAR_API_URL || 'https://api.upstage.ai/v1/chat/completions';
   const model = process.env.SOLAR_MODEL || 'solar-pro4';
 
-  const recipes = recipesData.recipes.filter(r => r.board_id === boardId);
+  const recipes = ALL_RECIPES.filter(r => r.board_id === boardId);
 
   try {
     const upstream = await fetch(url, {

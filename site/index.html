@@ -207,17 +207,17 @@ function resultView() {
     children.push(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
   }
 
-  if (state.error) {
-    children.push(el('div', { class: 'error', text: state.error }));
-  }
-
   if (state.answer) {
     children.push(el('h2', { text: '답변' }));
     children.push(el('div', { class: 'answer', text: state.answer }));
   }
 
+  if (state.error && !state.answer && !state.fallback.length) {
+    children.push(el('div', { class: 'error', text: state.error }));
+  }
+
   if (state.fallback.length) {
-    children.push(el('div', { class: 'notice', text: 'AI 답변을 사용할 수 없어서, 준비된 레시피를 대신 보여 드립니다.' }));
+    children.push(el('h2', { text: '찾은 레시피' }));
     const list = el('div', { class: 'recipe-list' });
     state.fallback.forEach(r => {
       list.appendChild(el('div', { class: 'recipe-item' }, [
@@ -239,6 +239,7 @@ function detailView(r) {
   }
   const back = el('button', { class: 'btn btn-ghost', text: '← 돌아가기', onclick: () => { state.detailId = null; render(); } });
 
+  const isInfo = r.type === 'info';
   const wiring = el('table', { class: 'wire' }, r.wiring.map(w =>
     el('tr', null, [el('td', { text: w.from }), el('td', { text: '→' }), el('td', { text: w.to })])
   ));
@@ -256,18 +257,26 @@ function detailView(r) {
     ]),
     back,
     el('div', { class: 'section-title', text: '필요한 전압' }),
-    el('p', { text: r.voltage }),
-    el('div', { class: 'section-title', text: '예상 전류' }),
-    el('p', { text: r.current }),
-    el('div', { class: 'section-title', text: '부품' }),
-    el('ul', null, r.parts.map(p => el('li', { text: p }))),
-    el('div', { class: 'section-title', text: '연결 순서' }),
-    wiring,
-    el('div', { class: 'section-title', text: '코드' }),
-    el('pre', null, [el('code', { text: r.code })]),
-    el('div', { class: 'section-title', text: '주의할 점' }),
-    el('ul', null, r.cautions.map(c => el('li', { text: c })))
+    el('p', { text: r.voltage })
   ];
+  if (r.current && r.current !== '—') {
+    children.push(el('div', { class: 'section-title', text: '예상 전류' }));
+    children.push(el('p', { text: r.current }));
+  }
+  if (r.parts && r.parts.length) {
+    children.push(el('div', { class: 'section-title', text: '부품' }));
+    children.push(el('ul', null, r.parts.map(p => el('li', { text: p }))));
+  }
+  if (r.wiring && r.wiring.length) {
+    children.push(el('div', { class: 'section-title', text: '연결 순서' }));
+    children.push(wiring);
+  }
+  if (r.code) {
+    children.push(el('div', { class: 'section-title', text: '코드' }));
+    children.push(el('pre', null, [el('code', { text: r.code })]));
+  }
+  children.push(el('div', { class: 'section-title', text: isInfo ? '안내' : '주의할 점' }));
+  children.push(el('ul', null, r.cautions.map(c => el('li', { text: c }))));
   if (spec) {
     children.push(el('div', { class: 'section-title', text: '보드 사양' }));
     children.push(spec);
@@ -335,11 +344,10 @@ async function submitQuestion() {
       throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
     }
   } catch (err) {
-    // AI 연결이 안 되면 준비된 레시피 검색으로 대체
-    state.error = err.message;
+    // AI 연결이 안 되면 안내 없이 준비된 레시피를 바로 보여 줌
     state.fallback = searchRecipes(state.boardId, question);
     if (!state.fallback.length) {
-      state.error += ' 준비된 레시피 중에도 맞는 항목이 없습니다. 질문을 다르게 적어 보세요.';
+      state.error = '맞는 레시피를 찾지 못했습니다. 질문을 다르게 적어 보세요.';
     }
   } finally {
     state.busy = false;
@@ -350,10 +358,11 @@ async function submitQuestion() {
 // ===== 시작 =====
 Promise.all([
   fetch('data/boards.json').then(r => r.json()),
-  fetch('data/recipes.json').then(r => r.json())
-]).then(([boardsData, recipesData]) => {
+  fetch('data/recipes.json').then(r => r.json()),
+  fetch('data/recipes-boards.json').then(r => r.json())
+]).then(([boardsData, recipesData, boardRecipesData]) => {
   BOARDS = boardsData.boards;
-  RECIPES = recipesData.recipes;
+  RECIPES = recipesData.recipes.concat(boardRecipesData.recipes);
   render();
 }).catch(() => {
   document.getElementById('app').innerHTML =
