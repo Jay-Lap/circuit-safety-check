@@ -57,6 +57,13 @@
   .hidden{display:none}
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600}
+
+.chat-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin: 12px 0; padding-right: 4px; }
+.msg { max-width: 88%; padding: 12px 14px; border-radius: 12px; line-height: 1.6; white-space: pre-wrap; }
+.msg.user { align-self: flex-end; background: #e8eef9; }
+.msg.assistant { align-self: flex-start; background: #f5f6f8; }
+.msg .recipe-list { margin-top: 8px; }
+.chat-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -84,9 +91,8 @@ const state = {
   boardId: '',
   question: '',
   busy: false,
-  answer: '',
+  messages: [],        // 대화 기록 [{role: 'user'|'assistant', content, recipes?}]
   error: '',
-  fallback: [],        // 키워드로 찾은 레시피 (AI 응답이 없을 때)
   detailId: null,      // 상세 보기 중인 레시피
   previewUrl: null,
   fileName: null
@@ -145,9 +151,8 @@ function render() {
   if (state.detailId) {
     app.appendChild(detailView(recipeById(state.detailId)));
   } else {
-    app.appendChild(heroView());
-    app.appendChild(askView());
-    app.appendChild(resultView());
+    if (!state.messages.length) app.appendChild(heroView());
+    app.appendChild(chatView());
     app.appendChild(uploadView());
     app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변과 준비된 레시피를 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
   }
@@ -160,7 +165,9 @@ function heroView() {
   ]);
 }
 
-function askView() {
+const MAX_HISTORY = 10; // 서버로 보내는 최근 대화 메시지 수
+
+function chatView() {
   const select = el('select', { id: 'board' }, [
     el('option', { value: '', text: '보드를 선택하세요' })
   ]);
@@ -169,67 +176,90 @@ function askView() {
     if (b.id === state.boardId) opt.selected = true;
     select.appendChild(opt);
   });
-  select.addEventListener('change', () => { state.boardId = select.value; });
-
-  const textarea = el('textarea', { id: 'question', placeholder: '예: 라인을 따라 움직이는 로봇을 만들고 싶어요' });
-  textarea.value = state.question;
-  textarea.addEventListener('input', () => { state.question = textarea.value; });
-
-  const chips = el('div', { class: 'chips' }, EXAMPLES.map(text =>
-    el('button', { class: 'chip', text, onclick: () => {
-      state.question = text;
-      textarea.value = text;
-      textarea.focus();
-    } })
-  ));
-
-  const submit = el('button', {
-    class: 'btn',
-    text: state.busy ? '찾는 중...' : '질문하기',
-    onclick: submitQuestion
+  select.addEventListener('change', () => {
+    state.boardId = select.value;
+    state.messages = [];  // 보드가 바뀌면 새 대화로 시작
+    state.error = '';
+    render();
   });
-  if (state.busy) submit.disabled = true;
 
-  return el('div', { class: 'card' }, [
+  const hasChat = state.messages.length > 0;
+  const children = [
     el('h2', null, [el('span', { class: 'step', text: '1' }), '보드 선택']),
     select,
-    el('h2', { style: 'margin-top:20px' }, [el('span', { class: 'step', text: '2' }), '무엇을 만들고 싶나요?']),
-    textarea,
-    chips,
-    submit
-  ]);
+    el('h2', { style: 'margin-top:20px' }, [
+      el('span', { class: 'step', text: '2' }),
+      hasChat ? '대화' : '무엇을 만들고 싶나요?'
+    ])
+  ];
+
+  if (hasChat) children.push(messageList());
+  if (state.error) children.push(el('div', { class: 'error', text: state.error }));
+
+  const textarea = el('textarea', {
+    id: 'question',
+    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예: 라인을 따라 움직이는 로봇을 만들고 싶어요'
+  });
+  textarea.value = state.question;
+  textarea.addEventListener('input', () => { state.question = textarea.value; });
+  textarea.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+  children.push(textarea);
+
+  if (!hasChat) {
+    children.push(el('div', { class: 'chips' }, EXAMPLES.map(text =>
+      el('button', { class: 'chip', text, onclick: () => {
+        state.question = text;
+        textarea.value = text;
+        textarea.focus();
+      } })
+    )));
+  }
+
+  const send = el('button', {
+    class: 'btn',
+    text: state.busy ? '답변 중...' : '보내기',
+    onclick: sendMessage
+  });
+  if (state.busy) send.disabled = true;
+  const actions = [send];
+  if (hasChat) {
+    actions.push(el('button', { class: 'btn btn-ghost', text: '새 대화', onclick: () => {
+      state.messages = [];
+      state.question = '';
+      state.error = '';
+      render();
+    } }));
+  }
+  children.push(el('div', { class: 'chat-actions' }, actions));
+
+  return el('div', { class: 'card' }, children);
 }
 
-function resultView() {
-  const children = [];
-
-  if (state.busy) {
-    children.push(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
-  }
-
-  if (state.answer) {
-    children.push(el('h2', { text: '답변' }));
-    children.push(el('div', { class: 'answer', text: state.answer }));
-  }
-
-  if (state.error && !state.answer && !state.fallback.length) {
-    children.push(el('div', { class: 'error', text: state.error }));
-  }
-
-  if (state.fallback.length) {
-    children.push(el('h2', { text: '찾은 레시피' }));
-    const list = el('div', { class: 'recipe-list' });
-    state.fallback.forEach(r => {
-      list.appendChild(el('div', { class: 'recipe-item' }, [
-        el('span', { text: r.title }),
-        el('button', { class: 'btn btn-ghost', text: '자세히', onclick: () => { state.detailId = r.id; render(); window.scrollTo(0, 0); } })
-      ]));
-    });
-    children.push(list);
-  }
-
-  if (!children.length) return el('div');
-  return el('div', { class: 'card' }, children);
+function messageList() {
+  const list = el('div', { class: 'chat-list', id: 'chat-list' });
+  state.messages.forEach(m => {
+    const bubble = el('div', { class: 'msg ' + m.role }, [
+      el('div', { class: 'msg-text', text: m.content })
+    ]);
+    if (m.recipes && m.recipes.length) {
+      const box = el('div', { class: 'recipe-list' });
+      m.recipes.forEach(r => {
+        box.appendChild(el('div', { class: 'recipe-item' }, [
+          el('span', { text: r.title }),
+          el('button', { class: 'btn btn-ghost', text: '자세히', onclick: () => { state.detailId = r.id; render(); window.scrollTo(0, 0); } })
+        ]));
+      });
+      bubble.appendChild(box);
+    }
+    list.appendChild(bubble);
+  });
+  if (state.busy) list.appendChild(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
+  return list;
 }
 
 function detailView(r) {
@@ -363,12 +393,11 @@ function uploadView() {
 }
 
 // ===== 질문 처리 =====
-async function submitQuestion() {
+async function sendMessage() {
   const question = state.question.trim();
   state.error = '';
-  state.answer = '';
-  state.fallback = [];
 
+  if (state.busy) return;
   if (!state.boardId) {
     state.error = '보드를 먼저 선택해 주세요.';
     return render();
@@ -378,6 +407,10 @@ async function submitQuestion() {
     return render();
   }
 
+  // 서버에 보낼 이전 대화 (현재 질문은 서버가 마지막에 붙입니다)
+  const history = state.messages.slice(-MAX_HISTORY).map(m => ({ role: m.role, content: m.content }));
+  state.messages.push({ role: 'user', content: question });
+  state.question = '';
   state.busy = true;
   render();
 
@@ -385,23 +418,24 @@ async function submitQuestion() {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ boardId: state.boardId, question })
+      body: JSON.stringify({ boardId: state.boardId, question, history })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.answer) {
-      state.answer = data.answer;
-    } else {
-      throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
-    }
+    if (!(res.ok && data.answer)) throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
+    state.messages.push({ role: 'assistant', content: data.answer });
   } catch (err) {
-    // AI 연결이 안 되면 안내 없이 준비된 레시피를 바로 보여 줌
-    state.fallback = searchRecipes(state.boardId, question);
-    if (!state.fallback.length) {
-      state.error = '맞는 레시피를 찾지 못했습니다. 질문을 다르게 적어 보세요.';
+    // AI 연결이 안 되면 안내 없이 준비된 레시피를 대화 안에 보여 줌
+    const recipes = searchRecipes(state.boardId, question);
+    if (recipes.length) {
+      state.messages.push({ role: 'assistant', content: '관련 레시피를 보여 드릴게요.', recipes });
+    } else {
+      state.messages.push({ role: 'assistant', content: '맞는 레시피를 찾지 못했습니다. 질문을 다르게 적어 보세요.' });
     }
   } finally {
     state.busy = false;
     render();
+    const list = document.getElementById('chat-list');
+    if (list) list.scrollTop = list.scrollHeight;
   }
 }
 

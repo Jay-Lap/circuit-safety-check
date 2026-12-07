@@ -46,6 +46,7 @@ def build_system_prompt(board, recipes):
     lines = [
         '당신은 전기·전자 회로 점검 도우미입니다.',
         '아래 [참고 자료]에 있는 내용만 근거로 답하세요.',
+        '이전 대화가 있으면 그 맥락을 이어서 답하세요. 사용자가 추가로 물으면 앞의 연결과 코드를 바탕으로 수정해 주세요.',
         '참고 자료에 없는 내용은 추측하지 말고 "준비된 정보로는 답할 수 없습니다"라고 말하세요.',
         '220VAC 등 고전압과 관련된 내용은 자격을 갖춘 담당자 확인을 안내하세요.',
         '답변 형식: 1) 필요한 전압 2) 연결 순서 3) 코드(필요할 때만) 4) 주의할 점',
@@ -58,16 +59,27 @@ def build_system_prompt(board, recipes):
     return '\n'.join(lines)
 
 
-def call_solar(api_key, question, system_prompt):
+MAX_HISTORY = 10  # 서버가 Solar에 보내는 최근 대화 메시지 수
+
+
+def clean_history(raw):
+    """클라이언트가 보낸 이전 대화를 검사합니다. user/assistant 문자열만 남기고 최근 것만 씁니다."""
+    if not isinstance(raw, list):
+        return []
+    items = []
+    for m in raw:
+        if isinstance(m, dict) and m.get('role') in ('user', 'assistant') and isinstance(m.get('content'), str) and m['content'].strip():
+            items.append({'role': m['role'], 'content': m['content']})
+    return items[-MAX_HISTORY:]
+
+
+def call_solar(api_key, messages):
     url = os.environ.get('SOLAR_API_URL') or 'https://api.upstage.ai/v1/chat/completions'
     model = os.environ.get('SOLAR_MODEL') or 'solar-pro4'
     payload = {
         'model': model,
         'temperature': 0.2,
-        'messages': [
-            {'role': 'system', 'content': system_prompt},
-            {'role': 'user', 'content': question},
-        ],
+        'messages': messages,
     }
     req = urllib.request.Request(
         url,
@@ -114,9 +126,11 @@ class handler(BaseHTTPRequestHandler):
 
         recipes = [r for r in ALL_RECIPES if r.get('board_id') == board_id]
         system_prompt = build_system_prompt(board, recipes)
+        history = clean_history(body.get('history'))
+        messages = [{'role': 'system', 'content': system_prompt}] + history + [{'role': 'user', 'content': question}]
 
         try:
-            data = call_solar(api_key, question, system_prompt)
+            data = call_solar(api_key, messages)
         except urllib.error.HTTPError as err:
             print('Solar API error status:', err.code)
             return self._send(502, {'error': 'AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.'})
