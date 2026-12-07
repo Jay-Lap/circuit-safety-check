@@ -273,7 +273,7 @@ function detailView(r) {
   }
   if (r.code) {
     children.push(el('div', { class: 'section-title', text: '코드' }));
-    children.push(el('pre', null, [el('code', { text: r.code })]));
+    children.push(codeTabs(r));
   }
   children.push(el('div', { class: 'section-title', text: isInfo ? '안내' : '주의할 점' }));
   children.push(el('ul', null, r.cautions.map(c => el('li', { text: c }))));
@@ -283,6 +283,41 @@ function detailView(r) {
   }
 
   return el('div', { class: 'card' }, children);
+}
+
+// PlatformIO 환경 정의 (Arduino 계열 보드만 제공)
+const PIO_ENVS = {
+  'arduino-uno-r3':       { name: 'uno',     platform: 'atmelavr',        board: 'uno' },
+  'arduino-mega-2560':    { name: 'mega',    platform: 'atmelavr',        board: 'megaatmega2560' },
+  'arduino-nano':         { name: 'nano',    platform: 'atmelavr',        board: 'nanoatmega328' },
+  'esp32':                { name: 'esp32',   platform: 'espressif32',     board: 'esp32dev' },
+  'esp8266-nodemcu':      { name: 'nodemcu', platform: 'espressif8266',   board: 'nodemcuv2' }
+};
+
+// 코드 보기: Arduino IDE / PlatformIO (VS Code) 전환
+function codeTabs(r) {
+  const env = PIO_ENVS[r.board_id];
+  const ideBlock = el('div', null, [
+    el('p', { class: 'muted', text: 'Arduino IDE에서 새 스케치를 만들고 아래 코드를 붙여넣은 뒤 main.ino로 저장하세요.' }),
+    el('pre', null, [el('code', { text: r.code })])
+  ]);
+  if (!env) return ideBlock;
+
+  const pioBlock = el('div', null, [
+    el('p', { class: 'muted', text: 'PlatformIO: platformio.ini에 아래 설정을 넣고, 코드를 src/main.cpp에 붙여넣으세요. 코드 내용은 Arduino IDE와 같습니다.' }),
+    el('pre', null, [el('code', { text: '[env:' + env.name + ']\nplatform = ' + env.platform + '\nboard = ' + env.board + '\nframework = arduino' })]),
+    el('pre', null, [el('code', { text: r.code })])
+  ]);
+  pioBlock.style.display = 'none';
+
+  const btnIde = el('button', { class: 'chip', text: 'Arduino IDE', onclick: () => {
+    ideBlock.style.display = ''; pioBlock.style.display = 'none';
+  } });
+  const btnPio = el('button', { class: 'chip', text: 'PlatformIO (VS Code)', onclick: () => {
+    ideBlock.style.display = 'none'; pioBlock.style.display = '';
+  } });
+
+  return el('div', null, [el('div', { class: 'chips' }, [btnIde, btnPio]), ideBlock, pioBlock]);
 }
 
 function uploadView() {
