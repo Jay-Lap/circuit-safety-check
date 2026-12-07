@@ -8,22 +8,6 @@ const recipesData = require('../data/recipes.json');
 const boardRecipesData = require('../data/recipes-boards.json');
 const ALL_RECIPES = recipesData.recipes.concat(boardRecipesData.recipes);
 
-const MAX_QUESTION_LENGTH = 300;
-const RATE_LIMIT_PER_MINUTE = 10;
-const requestLog = new Map(); // IP별 요청 횟수 (인스턴스 단위, 최선 노력)
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const entry = requestLog.get(ip) || { count: 0, windowStart: now };
-  if (now - entry.windowStart > 60 * 1000) {
-    entry.count = 0;
-    entry.windowStart = now;
-  }
-  entry.count += 1;
-  requestLog.set(ip, entry);
-  return entry.count > RATE_LIMIT_PER_MINUTE;
-}
-
 function buildSystemPrompt(board, recipes) {
   const context = {
     board: {
@@ -62,21 +46,12 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: '허용되지 않은 요청입니다.' });
   }
 
-  const forwarded = req.headers['x-forwarded-for'];
-  const ip = (forwarded ? String(forwarded).split(',')[0] : req.socket && req.socket.remoteAddress) || 'unknown';
-  if (isRateLimited(ip)) {
-    return res.status(429).json({ error: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' });
-  }
-
   const body = req.body || {};
   const boardId = body.boardId;
   const question = typeof body.question === 'string' ? body.question.trim() : '';
 
   if (!question) {
     return res.status(400).json({ error: '질문을 입력해 주세요.' });
-  }
-  if (question.length > MAX_QUESTION_LENGTH) {
-    return res.status(400).json({ error: `질문은 ${MAX_QUESTION_LENGTH}자 이내로 입력해 주세요.` });
   }
 
   const board = boardsData.boards.find(b => b.id === boardId);
