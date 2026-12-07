@@ -300,6 +300,15 @@ const PIO_ENVS = {
 
 // 코드 보기: Arduino IDE / PlatformIO (VS Code) 전환
 function codeTabs(r) {
+  // 아두이노 스케치(setup/loop 구조)가 아니면 C/C++ 네이티브 코드로 보고 빌드 안내를 달리합니다.
+  const isArduinoSketch = /void\s+setup\s*\(/.test(r.code || '');
+  if (!isArduinoSketch) {
+    return el('div', null, [
+      el('p', { class: 'muted', text: '이 보드는 Arduino IDE가 아닌 C/C++ 환경에서 빌드합니다. 빌드 명령과 주의 사항은 코드 맨 위 주석을 확인하세요.' }),
+      el('pre', null, [el('code', { text: r.code })])
+    ]);
+  }
+
   const env = PIO_ENVS[r.board_id];
   const ideBlock = el('div', null, [
     el('p', { class: 'muted', text: 'Arduino IDE에서 새 스케치를 만들고 아래 코드를 붙여넣은 뒤 main.ino로 저장하세요.' }),

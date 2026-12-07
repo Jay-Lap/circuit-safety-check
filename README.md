@@ -14,7 +14,7 @@ https://circuit-safety-check-site.vercel.app/
 ## 현재 기능
 
 - **질문하기:** 보드를 고르고 만들고 싶은 것을 입력합니다. 서버가 Solar Pro 4로 답변을 만들도록 설계되어 있습니다.
-- **레시피 상세:** 필요한 전압, 예상 전류, 부품, 연결 순서, 코드(Arduino IDE / PlatformIO), 주의할 점, 보드 사양을 보여 줍니다.
+- **레시피 상세:** 필요한 전압, 예상 전류, 부품, 연결 순서, C/C++ 예시 코드, 주의할 점, 보드 사양을 보여 줍니다. 아두이노는 Arduino IDE와 PlatformIO 형식을 함께 제공합니다.
 - **대체 표시:** AI 응답을 받지 못하면 키워드로 찾은 레시피를 바로 보여 줍니다.
 
 > AI 답변은 Solar API 크레딧이 확인된 뒤 검증할 예정입니다. 그 전까지 레시피는 대체 표시로 동작하며, AI 사용이 확인되면 레시피는 참고용으로만 씁니다.
@@ -25,7 +25,7 @@ https://circuit-safety-check-site.vercel.app/
 cst-repo/
 ├── site/
 │   ├── index.html          웹 화면 (보드 선택, 질문 입력, 레시피 상세)
-│   ├── api/ask.js          Vercel 서버 함수: Solar Pro 4 호출
+│   ├── api/ask.py          Vercel Python 서버 함수: Solar Pro 4 호출
 │   └── data/
 │       ├── boards.json          보드 사양 (44개 보드)
 │       ├── recipes.json         학생용 레시피 (라인트레이서 등)
