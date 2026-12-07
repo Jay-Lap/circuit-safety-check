@@ -1333,6 +1333,1631 @@
         "ADC 입력은 최대 4.096V 사양을 확인하세요.",
         "FPGA 설계와 핀 할당은 보드 문서를 따르세요."
       ]
+    },
+    {
+      "id": "arduino-uno-r3-button-led",
+      "board_id": "arduino-uno-r3",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Uno R3",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-uno-r3-ultrasonic",
+      "board_id": "arduino-uno-r3",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Uno R3",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-uno-r4-wifi-button-led",
+      "board_id": "arduino-uno-r4-wifi",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Uno R4 WiFi",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-uno-r4-wifi-ultrasonic",
+      "board_id": "arduino-uno-r4-wifi",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Uno R4 WiFi",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-mega-2560-button-led",
+      "board_id": "arduino-mega-2560",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Mega 2560",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-mega-2560-ultrasonic",
+      "board_id": "arduino-mega-2560",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Mega 2560",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-button-led",
+      "board_id": "arduino-nano",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Nano (Classic)",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-ultrasonic",
+      "board_id": "arduino-nano",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Nano (Classic)",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-every-button-led",
+      "board_id": "arduino-nano-every",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Nano Every",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-every-ultrasonic",
+      "board_id": "arduino-nano-every",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Nano Every",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-pro-micro-leonardo-button-led",
+      "board_id": "arduino-pro-micro-leonardo",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 5V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Pro Micro / Leonardo",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "D9 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 5V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    9   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-pro-micro-leonardo-ultrasonic",
+      "board_id": "arduino-pro-micro-leonardo",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 5V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Pro Micro / Leonardo",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "D6 핀 (ECHO)"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "이 보드는 5V 로직이라 ECHO를 직접 연결해도 됩니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-33-iot-button-led",
+      "board_id": "arduino-nano-33-iot",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (5V 입력 절대 금지)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Nano 33 IoT",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "D2 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (5V 입력 절대 금지)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-33-iot-ultrasonic",
+      "board_id": "arduino-nano-33-iot",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (5V 입력 절대 금지) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Nano 33 IoT",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D6 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-33-ble-sense-button-led",
+      "board_id": "arduino-nano-33-ble-sense",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Nano 33 BLE Sense",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "D2 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-nano-33-ble-sense-ultrasonic",
+      "board_id": "arduino-nano-33-ble-sense",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Nano 33 BLE Sense",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D6 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-due-button-led",
+      "board_id": "arduino-due",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Due",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-due-ultrasonic",
+      "board_id": "arduino-due",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Due",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D6 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-giga-r1-wifi-button-led",
+      "board_id": "arduino-giga-r1-wifi",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Arduino Giga R1 WiFi",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "D2 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "arduino-giga-r1-wifi-ultrasonic",
+      "board_id": "arduino-giga-r1-wifi",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Arduino Giga R1 WiFi",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D6 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "esp32-button-led",
+      "board_id": "esp32",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "ESP32 (WROOM / S3)",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "GPIO4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "GPIO26 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    26   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "esp32-ultrasonic",
+      "board_id": "esp32",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "ESP32 (WROOM / S3)",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "GPIO5 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "GPIO18 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 5  // 초음파 발사 신호\n#define ECHO_PIN 18  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "esp8266-nodemcu-button-led",
+      "board_id": "esp8266-nodemcu",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "ESP8266 (NodeMCU)",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "GPIO12 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "GPIO14 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 12   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    14   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "esp8266-nodemcu-ultrasonic",
+      "board_id": "esp8266-nodemcu",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "ESP8266 (NodeMCU)",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "GPIO5 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "GPIO4 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 5  // 초음파 발사 신호\n#define ECHO_PIN 4  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "stm32-bluepill-nucleo-button-led",
+      "board_id": "stm32-bluepill-nucleo",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (다수 핀 5V Tolerant 지원)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "STM32 (Blue Pill / Nucleo 시리즈)",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "PA1 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (PC13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (다수 핀 5V Tolerant 지원)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN PA1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    PC13   // LED 핀\n#define LED_ON     LOW\n#define LED_OFF    HIGH\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "stm32-bluepill-nucleo-ultrasonic",
+      "board_id": "stm32-bluepill-nucleo",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (다수 핀 5V Tolerant 지원) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "STM32 (Blue Pill / Nucleo 시리즈)",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "PA2 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "PA3 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN PA2  // 초음파 발사 신호\n#define ECHO_PIN PA3  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "teensy-4-button-led",
+      "board_id": "teensy-4",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (5V 입력 절대 금지)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Teensy 4.0 / 4.1",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D4 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (13번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (5V 입력 절대 금지)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 4   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    13   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "teensy-4-ultrasonic",
+      "board_id": "teensy-4",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (5V 입력 절대 금지) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Teensy 4.0 / 4.1",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D7 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D6 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 7  // 초음파 발사 신호\n#define ECHO_PIN 6  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "xiao-esp32s3-button-led",
+      "board_id": "xiao-esp32s3",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Seeed Studio XIAO ESP32S3",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D1 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "D2 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    D2   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "xiao-esp32s3-ultrasonic",
+      "board_id": "xiao-esp32s3",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Seeed Studio XIAO ESP32S3",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D3 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D4 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN D3  // 초음파 발사 신호\n#define ECHO_PIN D4  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "xiao-nrf52840-button-led",
+      "board_id": "xiao-nrf52840",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Seeed Studio XIAO nRF52840",
+        "택트 스위치 1개",
+        "점퍼선"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "D1 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "LED",
+          "to": "보드 내장 LED (LED_BUILTIN번 핀) 사용, 외부 연결 없음"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN D1   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    LED_BUILTIN   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "xiao-nrf52840-ultrasonic",
+      "board_id": "xiao-nrf52840",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Seeed Studio XIAO nRF52840",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "D2 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "D3 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN D2  // 초음파 발사 신호\n#define ECHO_PIN D3  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
+    },
+    {
+      "id": "raspberry-pi-pico-button-led",
+      "board_id": "raspberry-pi-pico",
+      "title": "버튼으로 LED 켜고 끄기",
+      "keywords": [
+        "버튼",
+        "스위치",
+        "LED",
+        "토글",
+        "켜기",
+        "끄기"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가)",
+      "current": "버튼 입력 전류는 매우 작음. LED는 약 6mA",
+      "parts": [
+        "Raspberry Pi Pico / Pico W / Pico 2",
+        "택트 스위치 1개",
+        "점퍼선",
+        "LED 1개",
+        "220Ω 저항 1개"
+      ],
+      "wiring": [
+        {
+          "from": "버튼 한쪽 다리",
+          "to": "GP14 핀 (버튼)"
+        },
+        {
+          "from": "버튼 다른 쪽 다리",
+          "to": "GND"
+        },
+        {
+          "from": "GP15 핀",
+          "to": "220Ω 저항 한쪽 끝"
+        },
+        {
+          "from": "220Ω 저항 다른 쪽 끝",
+          "to": "LED 긴 다리 (+)"
+        },
+        {
+          "from": "LED 짧은 다리 (−)",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "버튼은 내부 풀업(INPUT_PULLUP)으로 읽어서 외부 저항이 필요 없습니다.",
+        "이 보드의 로직 전압은 3.3V (5V 입력 불가)입니다. 다른 전압을 연결하지 마세요."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define BUTTON_PIN 14   // 버튼 한쪽 다리 (다른 쪽 다리는 GND)\n#define LED_PIN    15   // LED 핀\n#define LED_ON     HIGH\n#define LED_OFF    LOW\n\n// --- 상태 변수 ---\nbool ledOn = false;\nbool lastButtonState = HIGH;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // 내부 풀업 사용: 버튼을 누르면 LOW\n  pinMode(LED_PIN, OUTPUT);\n  digitalWrite(LED_PIN, LED_OFF);\n}\n\nvoid loop() {\n  bool buttonState = digitalRead(BUTTON_PIN);\n\n  // 누르는 순간(HIGH → LOW)에만 LED 상태를 뒤집음\n  if (lastButtonState == HIGH && buttonState == LOW) {\n    ledOn = !ledOn;\n    digitalWrite(LED_PIN, ledOn ? LED_ON : LED_OFF);\n    delay(50);  // 버튼 떨림(채터링) 방지\n  }\n  lastButtonState = buttonState;\n}\n",
+      "verified": null
+    },
+    {
+      "id": "raspberry-pi-pico-ultrasonic",
+      "board_id": "raspberry-pi-pico",
+      "title": "초음파 거리 측정 (HC-SR04)",
+      "keywords": [
+        "초음파",
+        "거리",
+        "센서",
+        "HC-SR04",
+        "거리 측정",
+        "장애물"
+      ],
+      "voltage": "로직 3.3V (5V 입력 불가) / 센서 5V",
+      "current": "HC-SR04 측정 시 약 15mA",
+      "parts": [
+        "Raspberry Pi Pico / Pico W / Pico 2",
+        "HC-SR04 초음파 센서 1개",
+        "점퍼선",
+        "저항 1kΩ 1개, 2kΩ 1개"
+      ],
+      "wiring": [
+        {
+          "from": "HC-SR04 VCC",
+          "to": "보드의 5V 또는 VIN 핀 (보드 사양에서 확인)"
+        },
+        {
+          "from": "HC-SR04 GND",
+          "to": "GND"
+        },
+        {
+          "from": "HC-SR04 TRIG",
+          "to": "GP16 핀 (TRIG)"
+        },
+        {
+          "from": "HC-SR04 ECHO",
+          "to": "1kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "1kΩ 저항 다른 쪽 끝",
+          "to": "GP17 핀 (ECHO) + 2kΩ 저항 한쪽 끝"
+        },
+        {
+          "from": "2kΩ 저항 다른 쪽 끝",
+          "to": "GND"
+        }
+      ],
+      "cautions": [
+        "HC-SR04는 5V 전원으로 동작합니다. 전원 핀은 5V에 연결하세요.",
+        "ECHO 신호는 5V입니다. 1kΩ과 2kΩ으로 나눠서 약 3.3V가 되게 하세요. 분압 없이 연결하면 보드가 손상될 수 있습니다.",
+        "센서는 정면 평평한 물체에서 가장 정확합니다. 2cm 이하나 4m 이상은 측정이 불안정할 수 있습니다.",
+        "이 예시는 Arduino IDE에 Raspberry Pi Pico 보드 패키지(arduino-pico)를 설치한 뒤 사용합니다."
+      ],
+      "code": "#include <Arduino.h>\n\n// --- 핀 설정 ---\n#define TRIG_PIN 16  // 초음파 발사 신호\n#define ECHO_PIN 17  // 반사 신호 입력\n\n// --- 설정값 ---\nconst unsigned long TIMEOUT_US = 30000;  // 약 5m까지 기다림 (us)\n\nfloat readDistanceCm() {\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n\n  unsigned long duration = pulseIn(ECHO_PIN, HIGH, TIMEOUT_US);\n  if (duration == 0) return -1;  // 측정 실패 (너무 멀거나 연결 문제)\n  return duration * 0.0343 / 2.0;  // 왕복 시간 → 거리 (cm)\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n}\n\nvoid loop() {\n  float distance = readDistanceCm();\n  if (distance < 0) {\n    Serial.println(\"측정 실패\");\n  } else {\n    Serial.print(\"거리: \");\n    Serial.print(distance);\n    Serial.println(\" cm\");\n  }\n  delay(300);\n}\n",
+      "verified": null
     }
   ]
 }
