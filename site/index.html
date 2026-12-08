@@ -10,15 +10,17 @@
     --accent:#0f766e; --accent-soft:#e6f4f2; --warn:#b45309; --warn-soft:#fff7ed; --danger:#b91c1c; --danger-soft:#fef2f2;
   }
   *{box-sizing:border-box}
+  html{font-size:17px}
   body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
   .topbar{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-  .topbar-inner{max-width:1040px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+  .topbar-inner{max-width:1400px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
   .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
   .title{font-size:17px;font-weight:700;margin:0}
   .subtitle{font-size:12px;color:var(--muted);margin:0}
-  main{max-width:1040px;margin:0 auto;padding:24px 20px 48px}
+  main{max-width:1400px;margin:0 auto;padding:24px 20px 48px}
   .layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
-  .content{max-width:760px;width:100%;min-width:0}
+  .layout.single{grid-template-columns:1fr}
+  .content{max-width:920px;width:100%;min-width:0;margin:0 auto}
   .sidebar{position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
   .sidebar .btn{width:100%;margin-bottom:10px}
   @media (max-width:800px){.layout{grid-template-columns:1fr}.sidebar{position:static}}
@@ -320,7 +322,7 @@ function render() {
   const app = document.getElementById('app');
   app.innerHTML = '';
   saveChat();
-  const layout = el('div', { class: 'layout' });
+  const layout = el('div', { class: state.chats.length ? 'layout' : 'layout single' });
   if (state.chats.length) layout.appendChild(historyView());
   const content = el('div', { class: 'content' });
   if (!state.messages.length) content.appendChild(heroView());
