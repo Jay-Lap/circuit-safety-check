@@ -189,6 +189,108 @@ function buildCatalogSVG(d) {
   return s;
 }
 
+// ===== 대화 목록 저장 (브라우저 localStorage, 같은 기기·브라우저에만 남음) =====
+const CHATS_KEY = 'cst-chats-v2';
+const OLD_CHAT_KEY = 'cst-chat-v1';
+const MAX_CHATS = 30;
+
+function chatTitle(messages) {
+  const first = messages.find(m => m.role === 'user');
+  return first ? first.content.slice(0, 28) : '새 대화';
+}
+
+function persistChats() {
+  try {
+    localStorage.setItem(CHATS_KEY, JSON.stringify(state.chats));
+  } catch (e) { /* 저장소를 쓸 수 없으면 목록만 이번 화면에서 유지됩니다 */ }
+}
+
+// 현재 대화를 목록에 반영
+function saveChat() {
+  if (!state.chatId || !state.messages.length) return;
+  const entry = {
+    id: state.chatId,
+    boardId: state.boardId,
+    title: chatTitle(state.messages),
+    updatedAt: Date.now(),
+    messages: state.messages
+  };
+  const idx = state.chats.findIndex(c => c.id === state.chatId);
+  if (idx >= 0) state.chats[idx] = entry; else state.chats.unshift(entry);
+  state.chats = state.chats.slice(0, MAX_CHATS);
+  persistChats();
+}
+
+function loadChats() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CHATS_KEY) || 'null');
+    if (Array.isArray(list)) {
+      state.chats = list.filter(c => c && c.id && Array.isArray(c.messages));
+      return;
+    }
+    // 이전 버전(마지막 대화 하나) 저장분을 목록으로 옮김
+    const old = JSON.parse(localStorage.getItem(OLD_CHAT_KEY) || 'null');
+    if (old && Array.isArray(old.messages) && old.messages.length) {
+      state.chats = [{ id: 'chat-' + Date.now(), boardId: old.boardId || '', title: chatTitle(old.messages), updatedAt: Date.now(), messages: old.messages }];
+      persistChats();
+      localStorage.removeItem(OLD_CHAT_KEY);
+    }
+  } catch (e) { /* 저장된 값이 깨졌으면 무시 */ }
+}
+
+function newChatId() {
+  return 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+}
+
+function openChat(id) {
+  const c = state.chats.find(x => x.id === id);
+  if (!c) return;
+  state.chatId = c.id;
+  state.boardId = c.boardId;
+  state.messages = c.messages;
+  state.question = '';
+  state.error = '';
+  render();
+}
+
+function deleteChat(id) {
+  state.chats = state.chats.filter(c => c.id !== id);
+  persistChats();
+  if (state.chatId === id) {
+    state.chatId = null;
+    state.messages = [];
+  }
+  render();
+}
+
+function startNewChat() {
+  state.chatId = null;
+  state.messages = [];
+  state.question = '';
+  state.error = '';
+  render();
+}
+
+// 왼쪽 사이드바: 최근 대화 목록 (클릭하면 그 대화를 엽니다)
+function historyView() {
+  const items = state.chats.map(c => {
+    const open = el('button', { class: 'history-open', onclick: () => openChat(c.id) }, [
+      el('span', { class: 'history-title', text: c.title }),
+      el('span', { class: 'muted history-meta', text: boardName(c.boardId) + ' · ' + new Date(c.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+    ]);
+    const del = el('button', { class: 'history-del', text: '삭제', title: '대화 삭제', onclick: () => {
+      if (confirm('이 대화를 삭제할까요? 되돌릴 수 없습니다.')) deleteChat(c.id);
+    } });
+    return el('li', { class: c.id === state.chatId ? 'history-item active' : 'history-item' }, [open, del]);
+  });
+  return el('aside', { class: 'sidebar' }, [
+    el('button', { class: 'btn', text: '+ 새 대화', onclick: startNewChat }),
+    el('div', { class: 'section-title', text: '최근 대화' }),
+    el('p', { class: 'muted history-meta', text: '이 브라우저에만 저장됩니다' }),
+    el('ul', { class: 'history-list' }, items)
+  ]);
+}
+
 // ===== 화면 구성 =====
 function render() {
   const app = document.getElementById('app');
