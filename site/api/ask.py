@@ -102,6 +102,35 @@ def call_solar(api_key, messages):
         return json.loads(resp.read().decode('utf-8'))
 
 
+DOCVISION_MODEL = 'solar-docvision'
+MAX_IMAGE_CHARS = 6_000_000  # base64 문자열 기준 약 4.5MB
+
+
+def describe_image(api_key, data_url):
+    """업로드한 회로 사진을 글로 옮깁니다. Solar Pro 4는 이미지를 직접 받지 못하므로 먼저 이 단계를 거칩니다."""
+    url = os.environ.get('SOLAR_API_URL') or 'https://api.upstage.ai/v1/chat/completions'
+    payload = {
+        'model': os.environ.get('SOLAR_VISION_MODEL') or DOCVISION_MODEL,
+        'temperature': 0,
+        'messages': [{
+            'role': 'user',
+            'content': [
+                {'type': 'image_url', 'image_url': {'url': data_url}},
+                {'type': 'text', 'text': '이 이미지는 전자회로 사진 또는 회로도입니다. 보이는 보드 이름, 부품 종류와 적힌 값, 선이 어느 핀에 연결되어 있는지를 한국어로 간단히 정리해 주세요. 보이지 않는 내용은 추측하지 마세요.'},
+            ],
+        }],
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'},
+        method='POST',
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode('utf-8'))
+    return data['choices'][0]['message']['content'].strip()[:3000]
+
+
 def clean_text(value, limit):
     return value.strip()[:limit] if isinstance(value, str) else ''
 
@@ -183,6 +212,17 @@ class handler(BaseHTTPRequestHandler):
         if not api_key:
             print('SOLAR_API_KEY is not set')
             return self._send(500, {'error': '서버 설정이 아직 완료되지 않았습니다.'})
+
+        image = body.get('image')
+        if image is not None:
+            if not (isinstance(image, str) and image.startswith('data:image/') and len(image) <= MAX_IMAGE_CHARS):
+                return self._send(400, {'error': '이미지는 4.5MB 이하의 사진 파일만 올릴 수 있습니다.'})
+            try:
+                image_note = describe_image(api_key, image)
+            except Exception as err:
+                print('Image description failed:', err)
+                return self._send(502, {'error': '이미지를 읽지 못했습니다. 다른 사진으로 다시 시도해 주세요.'})
+            question = f'[업로드한 회로 이미지 내용]\n{image_note}\n\n[질문]\n{question}'
 
         system_prompt = build_system_prompt(board)
         history = clean_history(body.get('history'))

@@ -98,8 +98,7 @@ const state = {
   busy: false,
   messages: [],        // [{role:'user', content} | {role:'assistant', content, answer}]
   error: '',
-  previewUrl: null,
-  fileName: null
+  image: null          // {dataUrl, name} 첨부한 회로 사진
 };
 
 // ===== 유틸 =====
@@ -204,7 +203,6 @@ function render() {
   app.innerHTML = '';
   if (!state.messages.length) app.appendChild(heroView());
   app.appendChild(chatView());
-  app.appendChild(uploadView());
   app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
 }
 
@@ -273,6 +271,7 @@ function chatView() {
       render();
     } }));
   }
+  children.push(attachControl());
   children.push(el('div', { class: 'chat-actions' }, actions));
 
   return el('div', { class: 'card' }, children);
@@ -301,37 +300,37 @@ function messageList() {
   const list = el('div', { class: 'chat-list', id: 'chat-list' });
   state.messages.forEach(m => {
     const body = m.answer ? answerView(m.answer) : [el('div', { class: 'msg-text', text: m.content })];
+    if (m.image) body.unshift(el('img', { class: 'preview', src: m.image, alt: '첨부한 사진' }));
     list.appendChild(el('div', { class: 'msg ' + m.role }, body));
   });
   if (state.busy) list.appendChild(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
   return list;
 }
 
-function uploadView() {
-  const input = el('input', { type: 'file', accept: 'image/*' });
+// 사진 첨부 (회로 사진 → 서버에서 글로 바꾼 뒤 답변에 반영)
+function attachControl() {
+  const input = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
   input.addEventListener('change', () => {
     const file = input.files[0];
     if (!file) return;
-    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    state.previewUrl = URL.createObjectURL(file);
-    state.fileName = file.name;
-    render();
+    if (file.size > 4.5 * 1024 * 1024) {
+      state.error = '사진은 4.5MB 이하만 올릴 수 있습니다.';
+      return render();
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.image = { dataUrl: reader.result, name: file.name };
+      render();
+    };
+    reader.readAsDataURL(file);
   });
-
-  const children = [
-    el('div', { class: 'section-title', text: '회로도 업로드 (미리보기)' }),
-    input,
-    el('p', { class: 'muted', text: '회로도 인식은 준비 중입니다. 지금은 올린 파일을 미리 볼 수만 있습니다.' })
-  ];
-  if (state.previewUrl) {
-    children.push(el('img', { class: 'preview', src: state.previewUrl, alt: '업로드한 회로도' }));
-    children.push(el('p', { class: 'muted', text: state.fileName }));
+  const button = el('button', { class: 'btn btn-ghost', text: '사진 첨부', onclick: () => input.click() });
+  const children = [button, input];
+  if (state.image) {
+    children.push(el('span', { class: 'muted', text: state.image.name }));
+    children.push(el('button', { class: 'btn btn-ghost', text: '첨부 취소', onclick: () => { state.image = null; render(); } }));
   }
-
-  return el('details', null, [
-    el('summary', { text: '회로도 업로드' }),
-    el('div', { class: 'card', style: 'margin-top:10px' }, children)
-  ]);
+  return el('div', { class: 'chat-actions' }, children);
 }
 
 // ===== 질문 처리 =====
@@ -355,8 +354,10 @@ async function sendMessage() {
     const a = m.answer || {};
     return { role: 'assistant', content: a.code ? `${a.text}\n${a.code}` : (a.text || m.content || '') };
   });
-  state.messages.push({ role: 'user', content: question });
+  const image = state.image;
+  state.messages.push({ role: 'user', content: question, image: image ? image.dataUrl : null });
   state.question = '';
+  state.image = null;
   state.busy = true;
   render();
 
@@ -364,7 +365,7 @@ async function sendMessage() {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ boardId: state.boardId, question, history })
+      body: JSON.stringify({ boardId: state.boardId, question, history, image: image ? image.dataUrl : null })
     });
     const data = await res.json().catch(() => ({}));
     if (!(res.ok && data.answer)) throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
