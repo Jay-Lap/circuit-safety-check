@@ -6,6 +6,7 @@
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
@@ -193,6 +194,15 @@ def build_system_prompt(board):
             '사용 가능한 부품 (부품id : 이름 / 핀):',
         ] + part_lines + [
             '',
+            '회로 설계 규칙 (꼭 지키세요):',
+            '- LED에는 반드시 220Ω 저항을 직렬로 넣으세요. 예: D13 -> R1.1, R1.2 -> LED1.+, LED1.- -> GND',
+            '- 버튼은 한쪽 다리를 입력 핀에, 다른 쪽 다리를 GND에 연결하고 코드에서 INPUT_PULLUP을 쓰세요 (눌렀을 때 LOW). 외부 저항은 쓰지 마세요.',
+            '- 모터는 보드 핀에 바로 연결하지 말고 L298N을 거치세요. 모터 전원은 건전지 팩(battery-pack-6v)에서 받고, 건전지 -와 L298N GND와 보드 GND를 모두 이으세요.',
+            '- 모든 부품의 모든 핀을 빠짐없이 연결하세요. 센서와 모듈은 VCC와 GND를 꼭 연결하세요.',
+            '- 전원 핀(5V, 3V3)과 GND를 바로 잇거나, 보드 신호 핀을 전원이나 GND에 바로 잇지 마세요.',
+            '- analogWrite는 PWM 핀(Uno 기준 D3, D5, D6, D9, D10, D11)에서만, analogRead는 A0~A5에서만 쓰세요.',
+            '- D0, D1은 Serial 통신에 쓰이니 피하세요.',
+            '',
             '배선 구역 규칙:',
             '- 끝점은 보드 핀 이름이나 "부품이름.핀" 입니다. 예: D9 -> R1.1, R1.2 -> LED1.+, LED1.- -> GND',
             '- 보드 핀 이름은 아래 목록에 있는 것만 쓰세요: ' + ', '.join(pins),
@@ -232,7 +242,7 @@ def clean_history(raw):
     return items[-MAX_HISTORY:]
 
 
-def call_solar(api_key, messages):
+def call_solar(api_key, messages, timeout=55):
     url = os.environ.get('SOLAR_API_URL') or 'https://api.upstage.ai/v1/chat/completions'
     model = os.environ.get('SOLAR_MODEL') or 'solar-pro-4'
     payload = {
@@ -247,7 +257,7 @@ def call_solar(api_key, messages):
         headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'},
         method='POST',
     )
-    with urllib.request.urlopen(req, timeout=55) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode('utf-8'))
 
 
@@ -312,6 +322,7 @@ def build_diagram(part_lines, wire_lines, board):
         return {'type': 'board', 'pin': p} if p else None
 
     wires, skipped, seen = [], 0, set()
+    board_links = []
     for line in wire_lines:
         line = re.sub(r'^\s*(?:[-*]|\d+[.)])\s+', '', line.strip())
         if not line:
@@ -328,6 +339,7 @@ def build_diagram(part_lines, wire_lines, board):
         for x, y in zip(ends, ends[1:]):
             if x['type'] == 'board' and y['type'] == 'board':
                 skipped += 1
+                board_links.append([x['pin'], y['pin']])
                 continue
             sig = tuple(sorted([json.dumps(x, sort_keys=True), json.dumps(y, sort_keys=True)]))
             if sig in seen or len(wires) >= MAX_WIRES:
@@ -346,6 +358,8 @@ def build_diagram(part_lines, wire_lines, board):
                   for k in order if k in used],
         'wires': wires,
         'skipped': skipped,
+        'all_parts': {k: parts[k] for k in order},
+        'board_links': board_links,
     }
 
 
@@ -420,7 +434,13 @@ def parse_answer(content, board):
         text = '답변 형식을 읽지 못했습니다. 같은 질문을 한 번 더 보내 주세요.'
     if industrial:
         code, diagram = '', None
-    return {'text': text[:4000], 'code': code[:8000], 'diagram': diagram, 'checks': check_code(code[:8000], diagram, board)}
+    code = code[:8000]
+    code_warn = check_code(code, diagram, board)
+    c_err, c_warn = check_circuit(diagram, code, board)
+    # 코드 검사 중 잘림·핀 불일치는 고쳐야 하는 문제로 봅니다
+    hard = [w for w in code_warn if '라이브러리' not in w]
+    return {'text': text[:4000], 'code': code, 'diagram': diagram,
+            'errors': c_err + hard, 'checks': c_err + hard + c_warn + [w for w in code_warn if w not in hard]}
 
 
 _PIN_CALL_RE = re.compile(r'\b(?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite|tone|noTone|attach|pulseIn|attachInterrupt\s*\(\s*digitalPinToInterrupt)\s*\(\s*([A-Za-z_]\w*|\d+)')
@@ -475,6 +495,183 @@ def check_code(code, diagram, board):
     return warnings
 
 
+# ===== 회로 검사 (배선 그림 기준) =====
+REQUIRED_PINS = {
+    'red-led-5-mm': ['+', '-'], 'green-led-5-mm': ['+', '-'], 'yellow-led-5-mm': ['+', '-'],
+    'tactile-pushbutton': ['1', '2'], '220-ohm-resistor': ['1', '2'], '10-kilohm-resistor': ['1', '2'],
+    '10-kilohm-potentiometer': ['1', 'W', '2'], 'light-dependent-resistor': ['1', '2'], 'ntc-thermistor': ['1', '2'],
+    'dht11-temperature-and-humidity-sensor': ['VCC', 'DATA', 'GND'], 'hc-sr04-ultrasonic-sensor': ['VCC', 'TRIG', 'ECHO', 'GND'],
+    'sg90-micro-servo': ['GND', 'VCC', 'SIG'], 'piezo-buzzer': ['+', '-'], '9-v-battery': ['+', '-'],
+    'pn2222a-npn-transistor': ['E', 'B', 'C'], 'bc547-npn-transistor': ['E', 'B', 'C'], '1n4007-diode': ['A', 'K'],
+    '100-uf-electrolytic-capacitor': ['+', '-'], '16-x-2-i2c-character-lcd': ['GND', 'VCC', 'SDA', 'SCL'],
+    '0-96-inch-i2c-oled': ['GND', 'VCC', 'SDA', 'SCL'], 'ir-line-sensor-module': ['VCC', 'GND', 'OUT'],
+    'dc-gear-motor': ['+', '-'], 'battery-pack-6v': ['+', '-'], 'l298n-motor-driver': ['GND'],
+}
+RESISTIVE = {'220-ohm-resistor', '10-kilohm-resistor', '10-kilohm-potentiometer'}
+SUPPLY_PART_PINS = {('battery-pack-6v', '+'), ('9-v-battery', '+')}
+AVR_PWM = {
+    'arduino-uno-r3': {3, 5, 6, 9, 10, 11}, 'arduino-nano': {3, 5, 6, 9, 10, 11},
+    'arduino-nano-every': {3, 5, 6, 9, 10}, 'arduino-pro-micro-leonardo': {3, 5, 6, 9, 10, 11, 13},
+    'arduino-mega-2560': set(range(2, 14)) | {44, 45, 46},
+}
+
+
+def _nets(diagram):
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    key = lambda e: ('B', e['pin']) if e['type'] == 'board' else ('P', e['key'], e['pin'])
+    for w in diagram['wires']:
+        a, b = find(key(w['a'])), find(key(w['b']))
+        parent[a] = b
+    groups = {}
+    for k in list(parent):
+        groups.setdefault(find(k), set()).add(k)
+    net_of = {k: groups[find(k)] for k in parent}
+    return net_of
+
+
+def check_circuit(diagram, code, board):
+    """배선 그림의 연결을 전기 규칙으로 검사합니다. (errors, warnings)"""
+    errors, warnings = [], []
+    if not diagram:
+        return errors, warnings
+    net_of = _nets(diagram)
+    parts = {p['key']: p['id'] for p in diagram['parts']}
+    # 그림에 안 나온 부품(연결이 하나도 없는 부품)도 확인할 수 있게 원래 부품 목록을 씁니다
+    parts.update(diagram.get('all_parts') or {})
+    pins = BOARD_PINS.get(board.get('id')) or []
+    empty = set()
+    net = lambda key, pin: net_of.get(('P', key, pin), empty)
+    has_gnd = lambda n: ('B', 'GND') in n
+    board_power = lambda n: [k[1] for k in n if k[0] == 'B' and k[1] in POWER_PINS]
+    board_signal = lambda n: [k[1] for k in n if k[0] == 'B' and k[1] not in POWER_PINS and k[1] != 'GND']
+    part_supply = lambda n: [k for k in n if k[0] == 'P' and (parts.get(k[1]), k[2]) in SUPPLY_PART_PINS]
+    is_source = lambda n: bool(board_power(n) or part_supply(n))
+    code_l = code or ''
+
+    for a, b in diagram.get('board_links') or []:
+        if 'GND' in (a, b) and ({a, b} & POWER_PINS):
+            errors.append(f'{a}와 {b}를 바로 이으면 합선됩니다.')
+        else:
+            errors.append(f'보드 핀 {a}와 {b}를 바로 잇는 연결이 있습니다. 부품을 거쳐 연결해야 합니다.')
+
+    # 1) 연결 안 된 핀
+    for key, pid in parts.items():
+        for pin in REQUIRED_PINS.get(pid, []):
+            if not net(key, pin):
+                errors.append(f'{key}({part_title(pid)})의 {pin} 핀이 연결되지 않았습니다.')
+
+    # 2) 합선: 전원과 GND가 같은 연결, 서로 다른 전원끼리 연결, 보드 신호 핀끼리 연결
+    seen = set()
+    for n in net_of.values():
+        fid = id(n)
+        if fid in seen:
+            continue
+        seen.add(fid)
+        pw = board_power(n)
+        if has_gnd(n) and (pw or part_supply(n)):
+            errors.append('전원(' + ', '.join(pw or ['건전지 +']) + ')과 GND가 바로 이어져 합선됩니다.')
+        if len(set(pw)) > 1:
+            errors.append('서로 다른 전원 핀(' + ', '.join(sorted(set(pw))) + ')이 이어져 있습니다.')
+        sig = board_signal(n)
+        if len(sig) > 1 and not {'SDA', 'SCL'} & set(sig):
+            errors.append('보드 핀 ' + ', '.join(sig) + '이(가) 서로 바로 이어져 있습니다.')
+        if sig and (has_gnd(n) or pw):
+            errors.append(f'보드 핀 {sig[0]}이(가) 전원이나 GND에 바로 이어져 있습니다. 출력으로 쓰면 핀이 망가질 수 있습니다.')
+
+    for key, pid in parts.items():
+        # 3) LED 전류 제한 저항
+        if 'led' in pid and net(key, '+') and net(key, '-'):
+            around = net(key, '+') | net(key, '-')
+            if not any(k[0] == 'P' and parts.get(k[1]) in RESISTIVE for k in around):
+                errors.append(f'{key} LED에 직렬 저항(220Ω 정도)이 없습니다. LED나 보드 핀이 망가질 수 있습니다.')
+        # 4) 버튼 입력의 풀업·풀다운
+        if pid == 'tactile-pushbutton' and net(key, '1') and net(key, '2'):
+            n1, n2 = net(key, '1'), net(key, '2')
+            for sig_n, other in ((n1, n2), (n2, n1)):
+                if not board_signal(sig_n):
+                    continue
+                if has_gnd(other):
+                    if code_l and 'INPUT_PULLUP' not in code_l and not any(
+                            k[0] == 'P' and parts.get(k[1]) in RESISTIVE and any(('B', p) in net(k[1], '2' if k[2] == '1' else '1') for p in POWER_PINS)
+                            for k in sig_n):
+                        errors.append(f'{key} 버튼이 GND 쪽에 연결돼 있으니 코드에서 pinMode(핀, INPUT_PULLUP)을 써야 합니다.')
+                elif board_power(other):
+                    pulldown = any(k[0] == 'P' and parts.get(k[1]) in ('10-kilohm-resistor', '220-ohm-resistor')
+                                   and has_gnd(net(k[1], '2' if k[2] == '1' else '1')) for k in sig_n)
+                    if not pulldown:
+                        errors.append(f'{key} 버튼 입력 핀에 GND로 가는 풀다운 저항(10kΩ)이 없습니다. 버튼을 안 눌러도 값이 흔들립니다.')
+                else:
+                    errors.append(f'{key} 버튼의 다른 쪽 다리가 전원이나 GND에 연결되지 않았습니다.')
+                break
+        # 5) 모터를 보드 핀에 바로 연결
+        if pid == 'dc-gear-motor':
+            for pin in ('+', '-'):
+                if board_signal(net(key, pin)) or board_power(net(key, pin)):
+                    errors.append(f'{key} 모터가 보드에 바로 연결돼 있습니다. 모터는 L298N 같은 드라이버를 거쳐야 합니다.')
+                    break
+        # 6) 모듈 전원
+        for vpin in ('VCC',):
+            if vpin in REQUIRED_PINS.get(pid, []) and net(key, vpin) and not is_source(net(key, vpin)):
+                errors.append(f'{key}의 VCC가 전원(5V 또는 3V3)에 연결되지 않았습니다.')
+        if 'GND' in REQUIRED_PINS.get(pid, []) and net(key, 'GND') and not has_gnd(net(key, 'GND')):
+            errors.append(f'{key}의 GND가 보드 GND와 이어지지 않았습니다.')
+        # 7) 건전지와 보드의 GND 공통
+        if pid in ('battery-pack-6v', '9-v-battery') and net(key, '-') and not has_gnd(net(key, '-')):
+            errors.append(f'{key} 건전지의 -가 보드 GND와 이어지지 않았습니다. GND를 공통으로 묶어야 합니다.')
+        # 8) 서보·모터를 보드 5V로 직접 구동
+        if pid == 'l298n-motor-driver' and net(key, '12V') and board_power(net(key, '12V')):
+            warnings.append(f'{key} 모터 전원(12V 단자)을 보드 5V에서 받고 있습니다. 모터는 따로 건전지로 전원을 주는 것이 안전합니다.')
+
+    # 9) 3.3V 보드에 5V 신호
+    if str(board.get('logic_voltage') or '').startswith('3.3'):
+        for key, pid in parts.items():
+            if pid == 'hc-sr04-ultrasonic-sensor' and board_signal(net(key, 'ECHO')) and any(
+                    ('B', '5V') in net(key, 'VCC') or ('B', 'VIN') in net(key, 'VCC') for _ in [0]):
+                warnings.append(f'{key} ECHO는 5V 신호입니다. 3.3V 보드에는 저항 분압(예: 1kΩ, 2kΩ)을 거쳐 연결하세요.')
+
+    # 10) 코드: PWM 아닌 핀에 analogWrite, 디지털 핀에 analogRead
+    pwm = AVR_PWM.get(board.get('id'))
+    if code_l and pins:
+        body = re.sub(r'//[^\n]*|/\*.*?\*/', '', code_l, flags=re.DOTALL)
+        consts = {}
+        for m in re.finditer(r'#define\s+([A-Za-z_]\w*)\s+(A?\d+)\b', body):
+            consts[m.group(1)] = m.group(2)
+        for m in re.finditer(r'\b(?:const\s+)?(?:int|byte|uint8_t|short|long)\s+([^;(){}]+);', body):
+            for part in m.group(1).split(','):
+                kv = re.fullmatch(r'\s*([A-Za-z_]\w*)\s*=\s*(A?\d+)\s*', part)
+                if kv:
+                    consts[kv.group(1)] = kv.group(2)
+        if pwm:
+            for m in re.finditer(r'analogWrite\s*\(\s*([A-Za-z_]\w*|\d+)', body):
+                v = consts.get(m.group(1), m.group(1))
+                if v.isdigit() and int(v) not in pwm:
+                    errors.append(f'analogWrite는 PWM 핀({", ".join("D" + str(x) for x in sorted(pwm))})에서만 동작합니다. 지금은 D{v}를 쓰고 있습니다.')
+            for m in re.finditer(r'analogRead\s*\(\s*([A-Za-z_]\w*|\d+)', body):
+                v = consts.get(m.group(1), m.group(1))
+                if v.isdigit() and int(v) < 14:
+                    errors.append(f'analogRead는 아날로그 핀(A0~A5 등)에서 써야 합니다. 지금은 {v}번 핀을 읽고 있습니다.')
+        if re.search(r'Serial\.begin', body):
+            used01 = [p for p in ('D0', 'D1') if any(k == ('B', p) for n in net_of.values() for k in n)]
+            if used01 and board.get('id', '').startswith('arduino-uno'):
+                warnings.append('D0, D1은 USB 통신(Serial)과 같이 쓰는 핀입니다. 다른 핀으로 옮기는 것이 좋습니다.')
+
+    def uniq(xs):
+        out = []
+        for x in xs:
+            if x not in out:
+                out.append(x)
+        return out
+    return uniq(errors), uniq(warnings)
+
+
 def history_text(answer):
     """다음 질문 때 모델에게 다시 보낼 이전 답변 (같은 @@ 형식)."""
     out = ['@@설명', answer.get('text', '')]
@@ -527,6 +724,7 @@ class handler(BaseHTTPRequestHandler):
         history = clean_history(body.get('history'))
         messages = [{'role': 'system', 'content': system_prompt}] + history + [{'role': 'user', 'content': question}]
 
+        started = time.time()
         try:
             data = call_solar(api_key, messages)
         except urllib.error.HTTPError as err:
@@ -544,6 +742,28 @@ class handler(BaseHTTPRequestHandler):
             return self._send(502, {'error': 'AI 응답이 비어 있습니다.'})
 
         answer = parse_answer(content, board)
+
+        # 회로·코드 검사에서 문제가 나오면, 시간이 남을 때 한 번 더 고쳐 달라고 요청합니다
+        elapsed = time.time() - started
+        if answer.get('errors') and elapsed < 24:
+            fix_msg = ('방금 답변을 검사했더니 아래 문제가 있습니다. 문제를 모두 고쳐서 같은 @@ 형식으로 전체 답변을 처음부터 다시 쓰세요. '
+                       '설명, 부품, 배선, 코드가 서로 맞아야 합니다.\n- ' + '\n- '.join(answer['errors']))
+            try:
+                data2 = call_solar(api_key, messages + [{'role': 'assistant', 'content': content}, {'role': 'user', 'content': fix_msg}],
+                                   timeout=max(5, 56 - elapsed))
+                content2 = data2['choices'][0]['message']['content']
+                if isinstance(content2, str) and content2.strip():
+                    answer2 = parse_answer(content2, board)
+                    if len(answer2.get('errors') or []) <= len(answer['errors']) and (answer2.get('diagram') or not answer.get('diagram')):
+                        answer = answer2
+                        answer['revised'] = True
+            except Exception as err:  # 고치기 요청이 실패하면 첫 답을 그대로 씁니다
+                print('Solar fix request failed:', err)
+
+        answer.pop('errors', None)
+        if answer.get('diagram'):
+            answer['diagram'].pop('all_parts', None)
+            answer['diagram'].pop('board_links', None)
         answer['boardName'] = board.get('name')
         answer['history'] = history_text(answer)
         return self._send(200, {'answer': answer})

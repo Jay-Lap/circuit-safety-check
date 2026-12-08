@@ -69,6 +69,11 @@
 .msg { max-width: 88%; padding: 12px 14px; border-radius: 12px; line-height: 1.6; white-space: pre-wrap; }
 .msg.user { align-self: flex-end; background: #e8eef9; }
 .msg.assistant { align-self: stretch; max-width: 100%; background: #f5f6f8; }
+.conn-box{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 14px 10px;white-space:normal}
+.conn-box .section-title{margin-top:10px}
+.conn-list{margin:4px 0 6px;padding-left:22px;font-size:14px;line-height:1.7}
+.conn-list li{margin:2px 0}
+.notice ul{margin:6px 0 0}
 .codebox{margin-top:14px;border-radius:12px;overflow:hidden;background:#0b1220;border:1px solid #1e293b}
 .codebox-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 8px 14px;background:#111a2e;color:#94a3b8;font-size:12.5px;font-weight:600;white-space:normal}
 .code-copy{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:7px;padding:4px 12px;font-size:12.5px;cursor:pointer}
@@ -483,6 +488,56 @@ function buildSchematicSVG(d) {
   return s;
 }
 
+
+// 연결 목록: 배선 그림을 글로 풀어 씁니다 (틴커캐드나 실제 빵판에서 하나씩 따라 하기 좋게)
+function pinLabel(partId, pin) {
+  if (/led/.test(partId)) return pin === '+' ? '+ 다리 (긴 다리)' : '- 다리 (짧은 다리)';
+  if (/resistor|thermistor/.test(partId) && !/light/.test(partId)) return pin === '1' ? '한쪽 다리' : '다른 쪽 다리';
+  if (/light-dependent/.test(partId)) return pin === '1' ? '한쪽 다리' : '다른 쪽 다리';
+  if (/pushbutton/.test(partId)) return pin === '1' ? '한쪽 다리' : '대각선 반대쪽 다리';
+  if (/potentiometer/.test(partId)) return { '1': '왼쪽 다리', 'W': '가운데 다리', '2': '오른쪽 다리' }[pin] || pin;
+  if (/pn2222a|bc547/.test(partId)) return { E: 'E (이미터)', B: 'B (베이스)', C: 'C (컬렉터)' }[pin] || pin;
+  if (/1n4007/.test(partId)) return pin === 'A' ? 'A (줄 없는 쪽)' : 'K (은색 줄 쪽)';
+  if (/buzzer|capacitor|battery|motor/.test(partId)) return pin === '+' ? '+' : pin === '-' ? '-' : pin;
+  return pin;
+}
+
+function connectionListView(d) {
+  const wires = d.wires || [];
+  const parts = {};
+  (d.parts || []).forEach(p => { parts[p.key] = p; });
+  const idOf = e => e.type === 'board' ? 'B:' + e.pin : 'P:' + e.key + '.' + e.pin;
+  const parent = {};
+  const find = x => { parent[x] = parent[x] || x; return parent[x] === x ? x : (parent[x] = find(parent[x])); };
+  wires.forEach(w => { parent[find(idOf(w.a))] = find(idOf(w.b)); });
+  const groups = {}, order = [];
+  wires.forEach(w => [w.a, w.b].forEach(e => {
+    const r = find(idOf(e));
+    if (!groups[r]) { groups[r] = []; order.push(r); }
+    if (!groups[r].some(x => idOf(x) === idOf(e))) groups[r].push(e);
+  }));
+  const boardName = (d.board && d.board.name || '보드').split(' (')[0];
+  const label = e => {
+    if (e.type === 'board') return `${boardName} ${e.pin}`;
+    const p = parts[e.key] || {};
+    return `${e.key} ${pinLabel(p.id || '', e.pin)}`;
+  };
+  const rank = g => g.some(e => e.type === 'board' && e.pin === 'GND') ? 2 : g.some(e => e.type === 'board' && /^(5V|3V3|VIN|VBUS|VSYS)$/.test(e.pin)) ? 1 : 0;
+  order.sort((a, b) => rank(groups[a]) - rank(groups[b]));
+  const items = order.map(r => {
+    const g = groups[r].slice().sort((a, b) => (a.type === 'board' ? 0 : 1) - (b.type === 'board' ? 0 : 1));
+    return el('li', { text: g.map(label).join('  ↔  ') });
+  });
+  const kids = [el('div', { class: 'section-title', text: '연결 목록 (한 줄 = 서로 이어지는 것들)' }), el('ol', { class: 'conn-list' }, items)];
+  if ((d.parts || []).some(p => /pushbutton/.test(p.id))) {
+    kids.push(el('p', { class: 'muted', text: '버튼은 빵판 가운데 홈을 가로질러 꽂고, 대각선으로 마주 보는 두 다리를 쓰면 누를 때만 이어집니다.' }));
+  }
+  if ((d.parts || []).some(p => /led/.test(p.id))) {
+    kids.push(el('p', { class: 'muted', text: 'LED는 긴 다리가 +, 짧은 다리가 -입니다. 틴커캐드에서는 구부러진 다리가 + (애노드)입니다.' }));
+  }
+  return el('div', { class: 'conn-box' }, kids);
+}
+
 // 코드 색칠 (간단한 C/C++ 구문 강조)
 function highlightCode(code) {
   const KW = /^(void|int|long|float|double|char|bool|boolean|byte|const|unsigned|if|else|for|while|do|return|switch|case|break|continue|define|include|static|struct|class|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|uint8_t|uint16_t|uint32_t|String)$/;
@@ -734,11 +789,12 @@ function answerView(answer) {
     const box = el('div', { class: 'diagram' });
     box.innerHTML = d.kind === 'schematic' ? buildSchematicSVG(d) : buildCatalogSVG(d);
     parts.push(box);
+    if (d.kind === 'schematic') parts.push(connectionListView(d));
     if (d.skipped) parts.push(el('p', { class: 'muted', text: `그림으로 옮기지 못한 연결 ${d.skipped}개는 설명 글을 따라 주세요.` }));
   }
 
   if (answer.checks && answer.checks.length) {
-    parts.push(el('div', { class: 'notice' }, [el('strong', { text: '코드 확인 필요' }), el('ul', null, answer.checks.map(t => el('li', { text: t })))]));
+    parts.push(el('div', { class: 'notice' }, [el('strong', { text: '회로·코드 확인 필요' }), el('ul', null, answer.checks.map(t => el('li', { text: t })))]));
   }
 
   if (answer.code) {
