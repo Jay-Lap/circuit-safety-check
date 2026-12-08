@@ -98,7 +98,7 @@ const state = {
   busy: false,
   messages: [],        // [{role:'user', content} | {role:'assistant', content, answer}]
   error: '',
-  image: null          // {dataUrl, name} 첨부한 회로 사진
+  // 이미지 첨부 없이 텍스트 질문만 받습니다 (Solar Pro 4 단독 사용)
 };
 
 // ===== 유틸 =====
@@ -209,7 +209,7 @@ function render() {
 function heroView() {
   return el('div', { class: 'hero' }, [
     el('h1', { text: '무엇을 만들고 싶으세요?' }),
-    el('p', { text: '보드를 고르고 질문하면, 설명과 코드, 배선 그림을 알려 드립니다.' })
+    el('p', { text: '보드를 고르고 질문하면, 설명과 코드, 배선 그림을 알려 드립니다. 회로가 있다면 부품과 연결을 글로 적어 주세요.' })
   ]);
 }
 
@@ -271,7 +271,6 @@ function chatView() {
       render();
     } }));
   }
-  children.push(attachControl());
   children.push(el('div', { class: 'chat-actions' }, actions));
 
   return el('div', { class: 'card' }, children);
@@ -300,37 +299,10 @@ function messageList() {
   const list = el('div', { class: 'chat-list', id: 'chat-list' });
   state.messages.forEach(m => {
     const body = m.answer ? answerView(m.answer) : [el('div', { class: 'msg-text', text: m.content })];
-    if (m.image) body.unshift(el('img', { class: 'preview', src: m.image, alt: '첨부한 사진' }));
     list.appendChild(el('div', { class: 'msg ' + m.role }, body));
   });
   if (state.busy) list.appendChild(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
   return list;
-}
-
-// 사진 첨부 (회로 사진 → 서버에서 글로 바꾼 뒤 답변에 반영)
-function attachControl() {
-  const input = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
-  input.addEventListener('change', () => {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.size > 4.5 * 1024 * 1024) {
-      state.error = '사진은 4.5MB 이하만 올릴 수 있습니다.';
-      return render();
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.image = { dataUrl: reader.result, name: file.name };
-      render();
-    };
-    reader.readAsDataURL(file);
-  });
-  const button = el('button', { class: 'btn btn-ghost', text: '사진 첨부', onclick: () => input.click() });
-  const children = [button, input];
-  if (state.image) {
-    children.push(el('span', { class: 'muted', text: state.image.name }));
-    children.push(el('button', { class: 'btn btn-ghost', text: '첨부 취소', onclick: () => { state.image = null; render(); } }));
-  }
-  return el('div', { class: 'chat-actions' }, children);
 }
 
 // ===== 질문 처리 =====
@@ -354,10 +326,8 @@ async function sendMessage() {
     const a = m.answer || {};
     return { role: 'assistant', content: a.code ? `${a.text}\n${a.code}` : (a.text || m.content || '') };
   });
-  const image = state.image;
-  state.messages.push({ role: 'user', content: question, image: image ? image.dataUrl : null });
+  state.messages.push({ role: 'user', content: question });
   state.question = '';
-  state.image = null;
   state.busy = true;
   render();
 
@@ -365,7 +335,7 @@ async function sendMessage() {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ boardId: state.boardId, question, history, image: image ? image.dataUrl : null })
+      body: JSON.stringify({ boardId: state.boardId, question, history })
     });
     const data = await res.json().catch(() => ({ error: `서버 응답 오류 (${res.status})` }));
     if (!(res.ok && data.answer)) throw new Error(data.error || `AI 응답을 받지 못했습니다 (${res.status}).`);

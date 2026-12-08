@@ -1,7 +1,7 @@
 # Solar Pro 4 질의 함수 (Vercel Python 서버리스)
 # - 키는 Vercel 환경변수 SOLAR_API_KEY에만 둡니다. 브라우저로 나가지 않습니다.
 # - 답변 근거는 data/boards.json 의 보드 사양입니다.
-# - 모델은 설명, 코드, 배선 정보를 JSON 한 덩어리로 돌려줍니다. 서버가 형식을 검사한 뒤 보냅니다.
+# - 모델은 Solar Pro 4 하나만 씁니다. 설명, 코드, 배선 정보를 JSON 한 덩어리로 돌려줍니다.
 
 import json
 import os
@@ -103,35 +103,6 @@ def call_solar(api_key, messages):
         return json.loads(resp.read().decode('utf-8'))
 
 
-DOCVISION_MODEL = 'solar-docvision'
-MAX_IMAGE_CHARS = 6_000_000  # base64 문자열 기준 약 4.5MB
-
-
-def describe_image(api_key, data_url):
-    """업로드한 회로 사진을 글로 옮깁니다. Solar Pro 4는 이미지를 직접 받지 못하므로 먼저 이 단계를 거칩니다."""
-    url = os.environ.get('SOLAR_API_URL') or 'https://api.upstage.ai/v1/chat/completions'
-    payload = {
-        'model': os.environ.get('SOLAR_VISION_MODEL') or DOCVISION_MODEL,
-        'temperature': 0,
-        'messages': [{
-            'role': 'user',
-            'content': [
-                {'type': 'image_url', 'image_url': {'url': data_url}},
-                {'type': 'text', 'text': '이 이미지는 전자회로 사진 또는 회로도입니다. 보이는 보드 이름, 부품 종류와 적힌 값, 선이 어느 핀에 연결되어 있는지를 한국어로 간단히 정리해 주세요. 보이지 않는 내용은 추측하지 마세요.'},
-            ],
-        }],
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode('utf-8'),
-        headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'},
-        method='POST',
-    )
-    with urllib.request.urlopen(req, timeout=50) as resp:
-        data = json.loads(resp.read().decode('utf-8'))
-    return data['choices'][0]['message']['content'].strip()[:3000]
-
-
 def clean_text(value, limit):
     return value.strip()[:limit] if isinstance(value, str) else ''
 
@@ -214,19 +185,6 @@ class handler(BaseHTTPRequestHandler):
             print('SOLAR_API_KEY is not set')
             return self._send(500, {'error': '서버 설정이 아직 완료되지 않았습니다.'})
 
-        image = body.get('image')
-        image_failed = False
-        if image is not None:
-            if not (isinstance(image, str) and image.startswith('data:image/') and len(image) <= MAX_IMAGE_CHARS):
-                return self._send(400, {'error': '이미지는 4.5MB 이하의 사진 파일만 올릴 수 있습니다.'})
-            try:
-                image_note = describe_image(api_key, image)
-                question = f'[업로드한 회로 이미지 내용]\n{image_note}\n\n[질문]\n{question}'
-            except Exception as err:
-                # 사진을 읽지 못해도 질문만으로 답하고, 그 사실을 답변 앞에 밝힙니다.
-                print('Image description failed:', err)
-                image_failed = True
-
         system_prompt = build_system_prompt(board)
         history = clean_history(body.get('history'))
         messages = [{'role': 'system', 'content': system_prompt}] + history + [{'role': 'user', 'content': question}]
@@ -249,6 +207,4 @@ class handler(BaseHTTPRequestHandler):
 
         answer = parse_answer(content, is_industrial(board))
         answer['boardName'] = board.get('name')
-        if image_failed:
-            answer['text'] = '사진을 읽지 못해 질문만으로 답합니다. 사진 내용이 필요하면 더 선명한 사진으로 다시 올려 주세요.\n\n' + answer['text']
         return self._send(200, {'answer': answer})
