@@ -12,11 +12,16 @@
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
   .topbar{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-  .topbar-inner{max-width:760px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+  .topbar-inner{max-width:1040px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
   .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
   .title{font-size:17px;font-weight:700;margin:0}
   .subtitle{font-size:12px;color:var(--muted);margin:0}
-  main{max-width:760px;margin:0 auto;padding:24px 20px 48px}
+  main{max-width:1040px;margin:0 auto;padding:24px 20px 48px}
+  .layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+  .content{max-width:760px;width:100%;min-width:0}
+  .sidebar{position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .sidebar .btn{width:100%;margin-bottom:10px}
+  @media (max-width:800px){.layout{grid-template-columns:1fr}.sidebar{position:static}}
   .hero{margin-bottom:18px}
   .hero h1{font-size:22px;margin:0 0 6px}
   .hero p{margin:0;color:var(--muted);font-size:14px}
@@ -71,9 +76,12 @@
 .diagram svg{display:block;width:100%;height:auto;min-width:520px}
 .code-head{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .code-head .section-title{margin:0}
-.history{margin-bottom:16px}
 .history-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.history-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.history-item:hover{background:#f5f7fa}
+.history-meta{display:block;font-size:12px}
+.history-del{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:2px 4px}
+.history-del:hover{color:#b91c1c}
 .history-item.active{border-color:var(--accent)}
 .history-open{all:unset;cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .history-title{font-weight:600;font-size:14px}
@@ -286,19 +294,22 @@ function startNewChat() {
   render();
 }
 
+// 왼쪽 사이드바: 최근 대화 목록 (클릭하면 그 대화를 엽니다)
 function historyView() {
   const items = state.chats.map(c => {
     const open = el('button', { class: 'history-open', onclick: () => openChat(c.id) }, [
       el('span', { class: 'history-title', text: c.title }),
-      el('span', { class: 'muted', text: ' ' + boardName(c.boardId) + ' · ' + new Date(c.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+      el('span', { class: 'muted history-meta', text: boardName(c.boardId) + ' · ' + new Date(c.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
     ]);
-    const del = el('button', { class: 'btn btn-ghost', text: '삭제', onclick: () => {
+    const del = el('button', { class: 'history-del', text: '삭제', title: '대화 삭제', onclick: () => {
       if (confirm('이 대화를 삭제할까요? 되돌릴 수 없습니다.')) deleteChat(c.id);
     } });
     return el('li', { class: c.id === state.chatId ? 'history-item active' : 'history-item' }, [open, del]);
   });
-  return el('div', { class: 'card history' }, [
-    el('div', { class: 'section-title', text: '최근 대화 (이 브라우저에만 저장)' }),
+  return el('aside', { class: 'sidebar' }, [
+    el('button', { class: 'btn', text: '+ 새 대화', onclick: startNewChat }),
+    el('div', { class: 'section-title', text: '최근 대화' }),
+    el('p', { class: 'muted history-meta', text: '이 브라우저에만 저장됩니다' }),
     el('ul', { class: 'history-list' }, items)
   ]);
 }
@@ -308,10 +319,14 @@ function render() {
   const app = document.getElementById('app');
   app.innerHTML = '';
   saveChat();
-  if (!state.messages.length) app.appendChild(heroView());
-  if (state.chats.length) app.appendChild(historyView());
-  app.appendChild(chatView());
-  app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
+  const layout = el('div', { class: 'layout' });
+  if (state.chats.length) layout.appendChild(historyView());
+  const content = el('div', { class: 'content' });
+  if (!state.messages.length) content.appendChild(heroView());
+  content.appendChild(chatView());
+  content.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
+  layout.appendChild(content);
+  app.appendChild(layout);
 }
 
 function heroView() {
