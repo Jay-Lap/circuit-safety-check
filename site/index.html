@@ -67,6 +67,10 @@
 .inline-recipe { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dde1e7; }
 .inline-recipe h3 { margin: 0 0 4px; }
 .msg.assistant .inline-recipe pre { white-space: pre; }
+.diagram{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px;overflow-x:auto}
+.diagram svg{display:block;width:100%;height:auto;min-width:520px}
+.code-head{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.code-head .section-title{margin:0}
 </style>
 </head>
 <body>
@@ -85,46 +89,17 @@
 </main>
 
 <script>
-// ===== 데이터 =====
-let BOARDS = [];
-let RECIPES = [];
-
 // ===== 상태 =====
+let BOARDS = [];
+const MAX_HISTORY = 10; // 서버로 보내는 최근 대화 메시지 수
 const state = {
   boardId: '',
   question: '',
   busy: false,
-  messages: [],        // 대화 기록 [{role: 'user'|'assistant', content, recipes?}]
+  messages: [],        // [{role:'user', content} | {role:'assistant', content, answer}]
   error: '',
-  detailId: null,      // 상세 보기 중인 레시피
   previewUrl: null,
   fileName: null
-};
-
-const EXAMPLES = ['라인 따라 움직이는 로봇', 'LED 깜빡이게 하기', '버튼 누르면 LED 켜기'];
-
-// 산업현장 예시: 어떤 보드를 골라도 함께 보여 주는 참고용 점검 체크리스트 (배선 지시가 아님)
-const INDUSTRY_CHECKLIST = {
-  id: 'industry-24v-sensor-check',
-  board_id: 'industry',
-  type: 'checklist',
-  title: '산업현장 예시: 24V 센서 배선 전 점검',
-  keywords: ['산업', '현장', '센서', '24v', '배선', '점검', '안전', 'loto'],
-  voltage: '24VDC 센서 기준 (실제 전압 범위는 센서 데이터시트 확인)',
-  current: '—',
-  parts: ['24VDC 근접센서 (데이터시트 준비)', '멀티미터', '잠금·표시(LOTO) 장치'],
-  steps: [
-    '설비 전원을 차단하고 잠금·표시(LOTO) 절차를 따릅니다.',
-    '멀티미터로 무전압을 확인한 뒤 작업합니다.',
-    '센서 데이터시트에서 전압 범위와 극성, 신호선 종류를 확인합니다.',
-    '점검 내용을 작업 기록에 남기고, 담당자 확인 후 전원을 넣습니다.'
-  ],
-  wiring: [],
-  cautions: [
-    '220VAC 등 고전압과 제어반 내부 배선은 자격을 갖춘 담당자가 해야 합니다.',
-    '24V 산업 신호를 MCU 핀에 직접 연결하지 마세요.',
-    '이 내용은 참고용입니다. 현장 안전 규정과 데이터시트를 우선하세요.'
-  ]
 };
 
 // ===== 유틸 =====
@@ -140,92 +115,105 @@ function el(tag, attrs, children) {
   return node;
 }
 
-function normalize(text) {
-  return String(text).toLowerCase().replace(/\s+/g, '');
-}
-
-// 키워드 매칭 (AI가 없을 때 대체용)
-function searchRecipes(boardId, question) {
-  const q = normalize(question);
-  if (!q) return [];
-  return RECIPES
-    .filter(r => r.board_id === boardId || r.board_id === 'industry')
-    .map(r => {
-      let score = 0;
-      r.keywords.forEach(k => { if (q.includes(normalize(k))) score += 1; });
-      r.title.split(/\s+/).filter(w => w.length >= 2).forEach(w => { if (q.includes(normalize(w))) score += 1; });
-      return { recipe: r, score };
-    })
-    .filter(x => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map(x => x.recipe);
-}
-
-// 보드의 예시: 라인트레이서는 뒤로 보내고 최대 3개 제목만 보여 줌
-function boardExamples(boardId) {
-  const list = RECIPES.filter(r => r.board_id === boardId);
-  list.sort((x, y) => (x.id.includes('line-tracer') ? 1 : 0) - (y.id.includes('line-tracer') ? 1 : 0));
-  return list.concat([INDUSTRY_CHECKLIST]); // 산업현장 예시는 모든 보드에 함께 보여 줌
-}
-
-function boardIntro(boardId) {
-  const own = boardExamples(boardId).filter(r => r.board_id === boardId);
-  if (!own.length) {
-    return {
-      role: 'assistant',
-      content: `${boardName(boardId)}에 준비된 예시가 아직 없습니다. 산업현장 예시를 보거나 질문을 적어 주세요.`,
-      options: [INDUSTRY_CHECKLIST]
-    };
-  }
-  return {
-    role: 'assistant',
-    content: `${boardName(boardId)} 예시입니다. 하나를 고르면 내용을 보여 드릴게요.`,
-    options: own.slice(0, 3).concat([INDUSTRY_CHECKLIST])
-  };
-}
-
-function showExample(recipeId) {
-  const r = RECIPES.find(x => x.id === recipeId);
-  if (!r) return;
-  state.messages.push({ role: 'assistant', content: r.title, recipes: [r] });
-  render();
-  const list = document.getElementById('chat-list');
-  if (list) list.scrollTop = list.scrollHeight;
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
 function boardName(id) {
-  if (id === 'industry') return '산업현장 공통';
   const b = BOARDS.find(x => x.id === id);
   return b ? b.name : '';
 }
 
-function recipeById(id) {
-  return RECIPES.find(r => r.id === id);
+// 서버 응답을 한 가지 모양으로 맞춤
+function normalizeAnswer(data) {
+  if (typeof data.answer === 'string') return { text: data.answer, code: '', diagram: null };
+  const a = data.answer || {};
+  return { text: a.text || '', code: a.code || '', diagram: a.diagram || null, boardName: a.boardName || '' };
+}
+
+// 빵판 스타일 배선 그림 (보드 핀 → 빵판 → 부품 핀). 연결 관계를 보여 주는 그림입니다.
+function wireColor(name, index) {
+  if (/gnd/i.test(name)) return '#334155';
+  if (/5v|3v3|3\.3v|vcc|vin/i.test(name)) return '#b91c1c';
+  return ['#0f766e', '#2563eb', '#ca8a04', '#7c3aed', '#db2777'][index % 5];
+}
+
+function buildWiringSVG(diagram, boardTitle) {
+  const wires = diagram.wires || [];
+  if (!wires.length) return '';
+  const uniq = arr => arr.filter((v, i) => arr.indexOf(v) === i);
+  const leftPins = uniq(wires.map(w => w.from));
+  const rightPins = uniq(wires.map(w => w.to));
+  const rows = Math.max(leftPins.length, rightPins.length);
+  const rowH = 38, top = 84;
+  const bottom = top + rows * rowH - 14;
+  const H = bottom + 50, W = 640;
+  const partNames = (diagram.parts || []).map(p => p.name).join(', ');
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="배선 예시 그림">`;
+  s += `<text x="16" y="28" font-size="14" font-weight="700" fill="#1b2430">배선 예시 (빵판 스타일)</text>`;
+  s += `<text x="16" y="48" font-size="12" fill="#6b7786">${escapeHtml(boardTitle || '')}</text>`;
+
+  // 보드 상자
+  s += `<rect x="16" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="#e6f4f2" stroke="#0f766e" stroke-width="1.5"/>`;
+  s += `<text x="106" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#0f766e">보드</text>`;
+
+  // 빵판 (가운데)
+  s += `<rect x="236" y="${top - 30}" width="168" height="${bottom - top + 44}" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>`;
+  s += `<line x1="236" y1="${(top + bottom) / 2}" x2="404" y2="${(top + bottom) / 2}" stroke="#e2e8f0" stroke-width="1"/>`;
+  for (let r = 0; r * 16 + top - 18 < bottom + 16; r++) {
+    for (let c = 0; c < 8; c++) {
+      s += `<circle cx="${252 + c * 20}" cy="${top - 18 + r * 16}" r="2.2" fill="#cbd5e1"/>`;
+    }
+  }
+  s += `<text x="320" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#64748b">빵판</text>`;
+
+  // 부품 상자
+  s += `<rect x="444" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/>`;
+  s += `<text x="534" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#b45309">부품</text>`;
+  if (partNames) s += `<text x="454" y="${bottom + 4}" font-size="11" fill="#7c2d12">${escapeHtml(partNames.slice(0, 40))}</text>`;
+
+  // 핀 라벨과 점
+  leftPins.forEach((pin, i) => {
+    const y = top + i * rowH;
+    s += `<circle cx="196" cy="${y}" r="4" fill="#0f766e"/>`;
+    s += `<text x="186" y="${y + 4}" font-size="12" text-anchor="end" fill="#1b2430">${escapeHtml(pin)}</text>`;
+  });
+  rightPins.forEach((pin, j) => {
+    const y = top + j * rowH;
+    s += `<circle cx="444" cy="${y}" r="4" fill="#b45309"/>`;
+    s += `<text x="454" y="${y + 4}" font-size="12" fill="#1b2430">${escapeHtml(pin)}</text>`;
+  });
+
+  // 배선
+  wires.forEach((w, k) => {
+    const y1 = top + leftPins.indexOf(w.from) * rowH;
+    const y2 = top + rightPins.indexOf(w.to) * rowH;
+    const color = wireColor(w.from, k);
+    s += `<path d="M196 ${y1} C 320 ${y1}, 320 ${y2}, 444 ${y2}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`;
+  });
+
+  s += `<text x="16" y="${H - 14}" font-size="11" fill="#6b7786">연결 관계를 보여 주는 그림입니다. 실제 핀 위치와 부품 방향은 데이터시트로 확인하세요.</text>`;
+  s += `</svg>`;
+  return s;
 }
 
 // ===== 화면 구성 =====
 function render() {
   const app = document.getElementById('app');
   app.innerHTML = '';
-
-  if (state.detailId) {
-    app.appendChild(detailView(recipeById(state.detailId)));
-  } else {
-    if (!state.messages.length) app.appendChild(heroView());
-    app.appendChild(chatView());
-    app.appendChild(uploadView());
-    app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변과 준비된 레시피를 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
-  }
+  if (!state.messages.length) app.appendChild(heroView());
+  app.appendChild(chatView());
+  app.appendChild(uploadView());
+  app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
 }
 
 function heroView() {
   return el('div', { class: 'hero' }, [
     el('h1', { text: '무엇을 만들고 싶으세요?' }),
-    el('p', { text: '보드를 고르고 질문하면, 연결 순서와 코드, 주의할 점을 알려 드립니다.' })
+    el('p', { text: '보드를 고르고 질문하면, 설명과 코드, 배선 그림을 알려 드립니다.' })
   ]);
 }
-
-const MAX_HISTORY = 10; // 서버로 보내는 최근 대화 메시지 수
 
 function chatView() {
   const select = el('select', { id: 'board' }, [
@@ -239,7 +227,7 @@ function chatView() {
   select.addEventListener('change', () => {
     state.boardId = select.value;
     state.error = '';
-    state.messages = state.boardId ? [boardIntro(state.boardId)] : [];  // 보드가 바뀌면 그 보드 예시부터 보여 줌
+    state.messages = [];
     render();
   });
 
@@ -258,7 +246,7 @@ function chatView() {
 
   const textarea = el('textarea', {
     id: 'question',
-    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예: 라인을 따라 움직이는 로봇을 만들고 싶어요'
+    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예: 버튼을 누르면 LED가 켜지게 하고 싶어요'
   });
   textarea.value = state.question;
   textarea.addEventListener('input', () => { state.question = textarea.value; });
@@ -269,16 +257,6 @@ function chatView() {
     }
   });
   children.push(textarea);
-
-  if (!hasChat) {
-    children.push(el('div', { class: 'chips' }, EXAMPLES.map(text =>
-      el('button', { class: 'chip', text, onclick: () => {
-        state.question = text;
-        textarea.value = text;
-        textarea.focus();
-      } })
-    )));
-  }
 
   const send = el('button', {
     class: 'btn',
@@ -300,141 +278,33 @@ function chatView() {
   return el('div', { class: 'card' }, children);
 }
 
+function answerView(answer) {
+  const parts = [el('div', { class: 'msg-text', text: answer.text })];
+
+  if (answer.diagram && answer.diagram.wires && answer.diagram.wires.length) {
+    const box = el('div', { class: 'diagram' });
+    box.innerHTML = buildWiringSVG(answer.diagram, answer.boardName || '');
+    parts.push(box);
+  }
+
+  if (answer.code) {
+    const copy = el('button', { class: 'btn btn-ghost', text: '복사', onclick: () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(answer.code);
+    } });
+    parts.push(el('div', { class: 'code-head' }, [el('div', { class: 'section-title', text: '코드' }), copy]));
+    parts.push(el('pre', null, [el('code', { text: answer.code })]));
+  }
+  return parts;
+}
+
 function messageList() {
   const list = el('div', { class: 'chat-list', id: 'chat-list' });
   state.messages.forEach(m => {
-    const bubble = el('div', { class: 'msg ' + m.role }, [
-      el('div', { class: 'msg-text', text: m.content })
-    ]);
-    if (m.options && m.options.length) {
-      bubble.appendChild(el('div', { class: 'chips' }, m.options.map(r =>
-        el('button', { class: 'chip', text: r.title, onclick: () => showExample(r.id) })
-      )));
-    }
-    if (m.recipes && m.recipes.length) {
-      m.recipes.forEach(r => {
-        bubble.appendChild(el('div', { class: 'inline-recipe' }, [
-          el('h3', { text: r.title }),
-          el('p', { class: 'muted', text: boardName(r.board_id) })
-        ].concat(recipeContent(r))));
-      });
-    }
-    list.appendChild(bubble);
+    const body = m.answer ? answerView(m.answer) : [el('div', { class: 'msg-text', text: m.content })];
+    list.appendChild(el('div', { class: 'msg ' + m.role }, body));
   });
   if (state.busy) list.appendChild(el('p', { class: 'loading', text: '답변을 준비하고 있어요...' }));
   return list;
-}
-
-function detailView(r) {
-  if (!r) {
-    state.detailId = null;
-    return el('div', { class: 'card' }, [el('p', { text: '레시피를 찾을 수 없습니다.' })]);
-  }
-  const back = el('button', { class: 'btn btn-ghost', text: '← 돌아가기', onclick: () => { state.detailId = null; render(); } });
-  const children = [
-    el('div', { class: 'detail-head' }, [
-      el('div', null, [el('h2', { text: r.title }), el('p', { class: 'muted', text: boardName(r.board_id) })]),
-    ]),
-    back
-  ].concat(recipeContent(r));
-  return el('div', { class: 'card' }, children);
-}
-
-// 레시피 본문 (상세 화면과 채팅 말풍선에서 같이 씀)
-function recipeContent(r) {
-  const isInfo = r.type === 'info';
-  const wiring = el('table', { class: 'wire' }, (r.wiring || []).map(w =>
-    el('tr', null, [el('td', { text: w.from }), el('td', { text: '→' }), el('td', { text: w.to })])
-  ));
-
-  const specBoard = BOARDS.find(b => b.id === r.board_id);
-  const specRows = specBoard ? [
-    ['로직 전압', specBoard.logic_voltage],
-    ['전원 입력', specBoard.input_voltage],
-    ['프로세서', specBoard.processor],
-    ['아날로그 입력', specBoard.analog_io]
-  ].filter(([, v]) => v) : [];
-  const spec = specRows.length ? el('table', null, specRows.map(([k, v]) =>
-    el('tr', null, [el('th', { text: k }), el('td', { text: v })])
-  )) : null;
-
-  const children = [
-    el('div', { class: 'section-title', text: '필요한 전압' }),
-    el('p', { text: r.voltage })
-  ];
-  if (r.current && r.current !== '—') {
-    children.push(el('div', { class: 'section-title', text: '예상 전류' }));
-    children.push(el('p', { text: r.current }));
-  }
-  if (r.parts && r.parts.length) {
-    children.push(el('div', { class: 'section-title', text: '부품' }));
-    children.push(el('ul', null, r.parts.map(p => el('li', { text: p }))));
-  }
-  if (r.steps && r.steps.length) {
-    children.push(el('div', { class: 'section-title', text: '점검 순서' }));
-    children.push(el('ol', null, r.steps.map(s => el('li', { text: s }))));
-  }
-  if (r.wiring && r.wiring.length) {
-    children.push(el('div', { class: 'section-title', text: '연결 순서' }));
-    children.push(wiring);
-  }
-  if (r.code) {
-    children.push(el('div', { class: 'section-title', text: '코드' }));
-    children.push(codeTabs(r));
-  }
-  children.push(el('div', { class: 'section-title', text: isInfo ? '안내' : '주의할 점' }));
-  children.push(el('ul', null, (r.cautions || []).map(c => el('li', { text: c }))));
-  if (spec) {
-    children.push(el('div', { class: 'section-title', text: '보드 사양' }));
-    children.push(spec);
-  }
-  return children;
-}
-
-// PlatformIO 환경 정의 (Arduino 계열 보드만 제공)
-const PIO_ENVS = {
-  'arduino-uno-r3':       { name: 'uno',     platform: 'atmelavr',        board: 'uno' },
-  'arduino-mega-2560':    { name: 'mega',    platform: 'atmelavr',        board: 'megaatmega2560' },
-  'arduino-nano':         { name: 'nano',    platform: 'atmelavr',        board: 'nanoatmega328' },
-  'esp32':                { name: 'esp32',   platform: 'espressif32',     board: 'esp32dev' },
-  'esp8266-nodemcu':      { name: 'nodemcu', platform: 'espressif8266',   board: 'nodemcuv2' }
-};
-
-// 코드 보기: Arduino IDE / PlatformIO (VS Code) 전환
-function codeTabs(r) {
-  // 아두이노 스케치(setup/loop 구조)가 아니면 C/C++ 네이티브 코드로 보고 빌드 안내를 달리합니다.
-  const isArduinoSketch = /void\s+setup\s*\(/.test(r.code || '');
-  const boardWarn = el('p', { class: 'muted', text: '⚠ 이 코드는 ' + boardName(r.board_id) + ' 기준입니다. 핀 이름과 전압이 다른 보드에 그대로 맞지 않으니, 보드를 바꾸면 핀 번호와 전압을 먼저 확인하세요.' });
-  if (!isArduinoSketch) {
-    return el('div', null, [
-      boardWarn,
-      el('p', { class: 'muted', text: '이 보드는 Arduino IDE가 아닌 C/C++ 환경에서 빌드합니다. 빌드 명령과 주의 사항은 코드 맨 위 주석을 확인하세요.' }),
-      el('pre', null, [el('code', { text: r.code })])
-    ]);
-  }
-
-  const env = PIO_ENVS[r.board_id];
-  const ideBlock = el('div', null, [
-    el('p', { class: 'muted', text: 'Arduino IDE에서 새 스케치를 만들고 아래 코드를 붙여넣은 뒤 main.ino로 저장하세요.' }),
-    el('pre', null, [el('code', { text: r.code })])
-  ]);
-  if (!env) return ideBlock;
-
-  const pioBlock = el('div', null, [
-    el('p', { class: 'muted', text: 'PlatformIO: platformio.ini에 아래 설정을 넣고, 코드를 src/main.cpp에 붙여넣으세요. 코드 내용은 Arduino IDE와 같습니다.' }),
-    el('pre', null, [el('code', { text: '[env:' + env.name + ']\nplatform = ' + env.platform + '\nboard = ' + env.board + '\nframework = arduino' })]),
-    el('pre', null, [el('code', { text: r.code })])
-  ]);
-  pioBlock.style.display = 'none';
-
-  const btnIde = el('button', { class: 'chip', text: 'Arduino IDE', onclick: () => {
-    ideBlock.style.display = ''; pioBlock.style.display = 'none';
-  } });
-  const btnPio = el('button', { class: 'chip', text: 'PlatformIO (VS Code)', onclick: () => {
-    ideBlock.style.display = 'none'; pioBlock.style.display = '';
-  } });
-
-  return el('div', null, [boardWarn, el('div', { class: 'chips' }, [btnIde, btnPio]), ideBlock, pioBlock]);
 }
 
 function uploadView() {
@@ -479,8 +349,12 @@ async function sendMessage() {
     return render();
   }
 
-  // 서버에 보낼 이전 대화 (현재 질문은 서버가 마지막에 붙입니다)
-  const history = state.messages.slice(-MAX_HISTORY).map(m => ({ role: m.role, content: m.content }));
+  // 서버에 보낼 이전 대화 (글 답변과 코드를 함께 보냅니다)
+  const history = state.messages.slice(-MAX_HISTORY).map(m => {
+    if (m.role === 'user') return { role: 'user', content: m.content };
+    const a = m.answer || {};
+    return { role: 'assistant', content: a.code ? `${a.text}\n${a.code}` : (a.text || m.content || '') };
+  });
   state.messages.push({ role: 'user', content: question });
   state.question = '';
   state.busy = true;
@@ -494,9 +368,9 @@ async function sendMessage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!(res.ok && data.answer)) throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
-    state.messages.push({ role: 'assistant', content: data.answer });
+    const answer = normalizeAnswer(data);
+    state.messages.push({ role: 'assistant', content: answer.text, answer });
   } catch (err) {
-    // AI 답변을 받지 못하면 레시피 대신 안내만 보여 줌
     state.messages.push({ role: 'assistant', content: 'AI 답변을 가져오지 못했습니다. 잠시 후 다시 질문해 주세요.' });
   } finally {
     state.busy = false;
@@ -507,13 +381,8 @@ async function sendMessage() {
 }
 
 // ===== 시작 =====
-Promise.all([
-  fetch('data/boards.json').then(r => r.json()),
-  fetch('data/recipes.json').then(r => r.json()),
-  fetch('data/recipes-boards.json').then(r => r.json())
-]).then(([boardsData, recipesData, boardRecipesData]) => {
+fetch('data/boards.json').then(r => r.json()).then(boardsData => {
   BOARDS = boardsData.boards;
-  RECIPES = recipesData.recipes.concat(boardRecipesData.recipes, [INDUSTRY_CHECKLIST]);
   render();
 }).catch(() => {
   document.getElementById('app').innerHTML =

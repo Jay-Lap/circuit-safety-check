@@ -1,10 +1,11 @@
 # Solar Pro 4 질의 함수 (Vercel Python 서버리스)
 # - 키는 Vercel 환경변수 SOLAR_API_KEY에만 둡니다. 브라우저로 나가지 않습니다.
-# - 답변 근거는 data/boards.json, data/recipes*.json 에 있는 내용으로 제한합니다.
-# - 엔드포인트와 모델 이름은 환경변수로 받습니다. (확인 필요: Upstage 공식 문서 값으로 설정)
+# - 답변 근거는 data/boards.json 의 보드 사양입니다.
+# - 모델은 설명, 코드, 배선 정보를 JSON 한 덩어리로 돌려줍니다. 서버가 형식을 검사한 뒤 보냅니다.
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
@@ -18,44 +19,54 @@ def load_json(name):
 
 
 BOARDS = load_json('boards.json')['boards']
-ALL_RECIPES = load_json('recipes.json')['recipes'] + load_json('recipes-boards.json')['recipes']
+
+# 산업용 보드는 배선 그림과 코드를 주지 않고, 담당자 확인 안내만 합니다.
+INDUSTRIAL_PATTERN = re.compile(r'Industrial|PLC|IIoT|Building|Automotive|Edge_Gateway|AGV|Robotics_IPC', re.IGNORECASE)
 
 
-def build_system_prompt(board, recipes):
+def is_industrial(board):
+    return bool(INDUSTRIAL_PATTERN.search(board.get('category') or ''))
+
+
+def build_system_prompt(board):
+    industrial = is_industrial(board)
     context = {
         'board': {
             'name': board.get('name'),
-            'logic': board.get('logic_voltage'),
-            'powerIn': board.get('input_voltage'),
+            'category': board.get('category'),
+            'logicVoltage': board.get('logic_voltage'),
+            'inputVoltage': board.get('input_voltage'),
+            'analogIO': board.get('analog_io'),
+            'interfaces': board.get('interfaces'),
             'cautions': board.get('cautions') or [],
         },
-        'recipes': [
-            {
-                'title': r.get('title'),
-                'voltage': r.get('voltage'),
-                'current': r.get('current'),
-                'parts': r.get('parts'),
-                'wiring': r.get('wiring'),
-                'code': r.get('code'),
-                'cautions': r.get('cautions'),
-            }
-            for r in recipes
-        ],
+        'industrial': industrial,
     }
 
     lines = [
-        '당신은 전기·전자 회로 점검 도우미입니다.',
-        '아래 [참고 자료]에 있는 내용만 근거로 답하세요.',
-        '이전 대화가 있으면 그 맥락을 이어서 답하세요. 사용자가 추가로 물으면 앞의 연결과 코드를 바탕으로 수정해 주세요.',
-        '참고 자료에 없는 내용은 추측하지 말고 "준비된 정보로는 답할 수 없습니다"라고 말하세요.',
-        '220VAC 등 고전압과 관련된 내용은 자격을 갖춘 담당자 확인을 안내하세요.',
-        '답변 형식: 1) 필요한 전압 2) 연결 순서 3) 코드(필요할 때만) 4) 주의할 점',
-        '코드는 반드시 C 또는 C++로만 작성하세요. 아두이노는 스케치(C++), 라즈베리파이·파이코·비글본은 C/C++로 작성하고, Python이나 셸 명령은 쓰지 마세요.',
-        '마지막 줄에는 "실제 배선 전 데이터시트를 확인하고, 최종 점검은 담당자가 해야 합니다."를 붙이세요.',
-        '',
-        '[참고 자료]',
-        json.dumps(context, ensure_ascii=False, indent=2),
+        '당신은 전기·전자 회로 도우미입니다. 사용자가 고른 보드와 질문에 맞춰 한국어로 답하세요.',
+        '답변은 반드시 아래 JSON 객체 하나만 출력하세요. JSON 앞뒤에 다른 글자를 붙이지 마세요.',
+        '{',
+        '  "text": "설명. 필요한 전압, 연결 순서, 주의할 점을 짧은 문장으로. 마크다운 기호 없이 줄바꿈으로 구분",',
+        '  "code": "C 또는 C++ 코드 전체. 코드가 필요 없으면 빈 문자열",',
+        '  "diagram": {"parts": [{"name": "부품 이름", "pins": ["부품 핀 이름"]}], "wires": [{"from": "보드 핀 이름", "to": "부품 핀 이름"}]} 또는 null',
+        '}',
+        '규칙:',
+        '- 보드 핀 이름은 [보드 정보]의 analogIO, interfaces에 있는 이름만 쓰세요 (예: D2, A0, 5V, GND, 3V3). 없는 핀을 만들지 마세요.',
+        '- 부품 핀 이름은 "버튼 한쪽 다리", "LED +", "LED -", "저항 한쪽" 처럼 짧게 쓰세요.',
+        '- wires는 최대 12개입니다. 연결이 단순하면 적게 쓰세요.',
+        '- 코드는 Arduino 스케치(C++) 또는 C/C++만 쓰세요. Python이나 셸 명령은 쓰지 마세요.',
+        '- 220VAC 등 고전압, 제어반 내부 배선은 다루지 말고 자격을 갖춘 담당자 확인을 안내하세요.',
+        '- 근거가 되는 사양에 없는 내용은 추측하지 말고 "준비된 정보로는 답할 수 없습니다"라고 text에 쓰세요.',
+        '- 이전 대화가 있으면 그 맥락을 이어서 답하세요.',
+        '- text의 마지막 줄에는 "실제 배선 전 데이터시트를 확인하고, 최종 점검은 담당자가 해야 합니다."를 붙이세요.',
     ]
+    if industrial:
+        lines += [
+            '- 이 보드는 산업용 보드입니다. code는 빈 문자열, diagram은 null로 답하세요.',
+            '- text에는 전원 차단과 잠금·표시(LOTO) 절차, 데이터시트 확인, 담당자 배선을 안내하세요. 배선 순서나 핀 연결을 직접 지시하지 마세요.',
+        ]
+    lines += ['', '[보드 정보]', json.dumps(context, ensure_ascii=False, indent=2)]
     return '\n'.join(lines)
 
 
@@ -91,6 +102,55 @@ def call_solar(api_key, messages):
         return json.loads(resp.read().decode('utf-8'))
 
 
+def clean_text(value, limit):
+    return value.strip()[:limit] if isinstance(value, str) else ''
+
+
+def clean_diagram(raw, industrial):
+    """배선 그림 정보를 검사합니다. 형식이 맞지 않으면 None을 돌려줍니다."""
+    if industrial or not isinstance(raw, dict):
+        return None
+    wires = []
+    for w in (raw.get('wires') or [])[:12]:
+        if not isinstance(w, dict):
+            continue
+        src, dst = clean_text(w.get('from'), 30), clean_text(w.get('to'), 30)
+        if src and dst:
+            wires.append({'from': src, 'to': dst})
+    if not wires:
+        return None
+    parts = []
+    for p in (raw.get('parts') or [])[:6]:
+        if isinstance(p, dict) and clean_text(p.get('name'), 30):
+            parts.append({'name': clean_text(p.get('name'), 30)})
+    return {'parts': parts, 'wires': wires}
+
+
+def parse_answer(content, industrial):
+    """모델 출력에서 JSON 객체를 꺼냅니다. 실패하면 글 답변만 돌려줍니다."""
+    text = content.strip()
+    fenced = re.search(r'```(?:json)?\s*(\{.*\})\s*```', text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    start, end = text.find('{'), text.rfind('}')
+    if start != -1 and end > start:
+        text = text[start:end + 1]
+    try:
+        obj = json.loads(text)
+    except ValueError:
+        return {'text': content.strip(), 'code': '', 'diagram': None}
+    if not isinstance(obj, dict):
+        return {'text': content.strip(), 'code': '', 'diagram': None}
+    code = obj.get('code') if isinstance(obj.get('code'), str) else ''
+    if industrial:
+        code = ''
+    return {
+        'text': clean_text(obj.get('text'), 4000) or content.strip(),
+        'code': code.strip()[:6000],
+        'diagram': clean_diagram(obj.get('diagram'), industrial),
+    }
+
+
 class handler(BaseHTTPRequestHandler):
     def _send(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode('utf-8')
@@ -124,8 +184,7 @@ class handler(BaseHTTPRequestHandler):
             print('SOLAR_API_KEY is not set')
             return self._send(500, {'error': '서버 설정이 아직 완료되지 않았습니다.'})
 
-        recipes = [r for r in ALL_RECIPES if r.get('board_id') == board_id]
-        system_prompt = build_system_prompt(board, recipes)
+        system_prompt = build_system_prompt(board)
         history = clean_history(body.get('history'))
         messages = [{'role': 'system', 'content': system_prompt}] + history + [{'role': 'user', 'content': question}]
 
@@ -139,9 +198,12 @@ class handler(BaseHTTPRequestHandler):
             return self._send(502, {'error': 'AI 서버에 연결하지 못했습니다.'})
 
         try:
-            answer = data['choices'][0]['message']['content']
+            content = data['choices'][0]['message']['content']
         except (KeyError, IndexError, TypeError):
-            answer = ''
-        if not answer:
+            content = ''
+        if not isinstance(content, str) or not content.strip():
             return self._send(502, {'error': 'AI 응답이 비어 있습니다.'})
+
+        answer = parse_answer(content, is_industrial(board))
+        answer['boardName'] = board.get('name')
         return self._send(200, {'answer': answer})
