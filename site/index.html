@@ -327,7 +327,7 @@ function render() {
   const content = el('div', { class: 'content' });
   if (!state.messages.length) content.appendChild(heroView());
   content.appendChild(chatView());
-  content.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
+  content.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인해 주세요.' }));
   layout.appendChild(content);
   app.appendChild(layout);
 }
