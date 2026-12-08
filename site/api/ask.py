@@ -204,6 +204,9 @@ def build_system_prompt(board):
             '',
             '코드 구역 규칙:',
             '- ```cpp 로 시작하는 코드 블록 하나에 Arduino 스케치(C++) 전체를 쓰세요. 배선 구역의 핀과 같은 핀을 쓰세요.',
+            '- 그대로 복사해 업로드하면 컴파일되는 완전한 코드를 쓰세요. 생략(...)하지 말고, 쓰는 함수와 변수는 모두 정의하세요.',
+            '- 라이브러리가 필요하면 #include를 쓰고, 설명에 Arduino IDE에서 설치할 라이브러리 이름을 적으세요. 되도록 기본 라이브러리만 쓰세요.',
+            '- 핀 번호는 코드 맨 위에 const int 로 모아 적으세요.',
             '- 코드 안에 한국어 주석을 짧게 다세요.',
         ]
     if industrial:
@@ -417,7 +420,59 @@ def parse_answer(content, board):
         text = '답변 형식을 읽지 못했습니다. 같은 질문을 한 번 더 보내 주세요.'
     if industrial:
         code, diagram = '', None
-    return {'text': text[:4000], 'code': code[:8000], 'diagram': diagram}
+    return {'text': text[:4000], 'code': code[:8000], 'diagram': diagram, 'checks': check_code(code[:8000], diagram, board)}
+
+
+_PIN_CALL_RE = re.compile(r'\b(?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite|tone|noTone|attach|pulseIn|attachInterrupt\s*\(\s*digitalPinToInterrupt)\s*\(\s*([A-Za-z_]\w*|\d+)')
+
+
+def check_code(code, diagram, board):
+    """코드를 간단히 검사합니다. 컴파일을 대신하지는 못하고, 흔한 실수와 배선 그림과 다른 핀을 찾습니다."""
+    if not code:
+        return []
+    warnings = []
+    body = re.sub(r'//[^\n]*|/\*.*?\*/', '', code, flags=re.DOTALL)
+    body_nostr = re.sub(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'', '""', body)
+    if body_nostr.count('{') != body_nostr.count('}'):
+        warnings.append('코드의 중괄호 { } 개수가 맞지 않습니다. 코드가 중간에 잘렸을 수 있습니다.')
+    if body_nostr.count('(') != body_nostr.count(')'):
+        warnings.append('코드의 괄호 ( ) 개수가 맞지 않습니다.')
+    if not re.search(r'\bvoid\s+setup\s*\(', body) or not re.search(r'\bvoid\s+loop\s*\(', body):
+        warnings.append('Arduino 스케치에 꼭 있어야 하는 setup() 또는 loop() 함수가 없습니다.')
+    builtin = {'Servo.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h', 'Arduino.h', 'WiFi.h', 'math.h'}
+    libs = [x for x in re.findall(r'#include\s*<([^>]+)>', body) if x.strip() not in builtin]
+    if libs:
+        warnings.append('이 코드는 라이브러리를 씁니다: ' + ', '.join(libs) + '. Arduino IDE 라이브러리 관리자에서 먼저 설치해 주세요.')
+    pins = BOARD_PINS.get(board.get('id'))
+    if not pins or not diagram:
+        return warnings
+    consts = {}
+    for m in re.finditer(r'#define\s+([A-Za-z_]\w*)\s+(A?\d+)\b', body):
+        consts[m.group(1)] = m.group(2)
+    # const int A = 5, B = 6; 처럼 한 줄에 여러 개 쓴 것도 읽습니다
+    for m in re.finditer(r'\b(?:const\s+)?(?:int|byte|uint8_t|short|long)\s+([^;(){}]+);', body):
+        for part in m.group(1).split(','):
+            kv = re.fullmatch(r'\s*([A-Za-z_]\w*)\s*=\s*(A?\d+)\s*', part)
+            if kv:
+                consts[kv.group(1)] = kv.group(2)
+    used = set()
+    for m in _PIN_CALL_RE.finditer(body):
+        tok = m.group(1)
+        val = consts.get(tok, tok)
+        if re.fullmatch(r'A?\d+', val):
+            p = _norm_board_pin(val, pins)
+            if p:
+                used.add(p)
+    wired = {e['pin'] for w in diagram['wires'] for e in (w['a'], w['b'])
+             if e['type'] == 'board' and e['pin'] not in POWER_PINS and e['pin'] not in ('GND', 'AREF', 'SDA', 'SCL', 'EN')}
+    order = lambda p: pins.index(p) if p in pins else 999
+    extra = sorted(used - wired, key=order)
+    missing = sorted(wired - used, key=order)
+    if used and extra:
+        warnings.append('코드에서 쓰는 핀 ' + ', '.join(extra) + '이(가) 배선 그림에는 없습니다. 배선이나 코드를 맞춰 주세요.')
+    if used and missing:
+        warnings.append('배선 그림의 핀 ' + ', '.join(missing) + '을(를) 코드에서 찾지 못했습니다. 라이브러리 안에서 쓰는 핀이 아니라면 확인해 주세요.')
+    return warnings
 
 
 def history_text(answer):
