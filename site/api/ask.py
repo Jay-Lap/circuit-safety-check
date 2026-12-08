@@ -75,7 +75,7 @@ def clean_history(raw):
 
 def call_solar(api_key, messages):
     url = os.environ.get('SOLAR_API_URL') or 'https://api.upstage.ai/v1/chat/completions'
-    model = os.environ.get('SOLAR_MODEL') or 'solar-pro4'
+    model = os.environ.get('SOLAR_MODEL') or 'solar-pro-4'
     payload = {
         'model': model,
         'temperature': 0.2,
