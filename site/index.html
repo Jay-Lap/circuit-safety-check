@@ -496,13 +496,8 @@ async function sendMessage() {
     if (!(res.ok && data.answer)) throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
     state.messages.push({ role: 'assistant', content: data.answer });
   } catch (err) {
-    // AI 연결이 안 되면 안내 없이 준비된 레시피를 대화 안에 보여 줌
-    const matched = searchRecipes(state.boardId, question);
-    if (matched.length) {
-      state.messages.push({ role: 'assistant', content: '관련 레시피를 보여 드릴게요.', recipes: matched });
-    } else {
-      state.messages.push(boardIntro(state.boardId));
-    }
+    // AI 답변을 받지 못하면 레시피 대신 안내만 보여 줌
+    state.messages.push({ role: 'assistant', content: 'AI 답변을 가져오지 못했습니다. 잠시 후 다시 질문해 주세요.' });
   } finally {
     state.busy = false;
     render();
