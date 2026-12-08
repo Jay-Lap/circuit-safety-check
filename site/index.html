@@ -65,10 +65,16 @@
   details{margin-top:14px}
   summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600}
 
-.chat-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin: 12px 0; padding-right: 4px; }
+.chat-list { max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin: 12px 0; padding-right: 4px; }
 .msg { max-width: 88%; padding: 12px 14px; border-radius: 12px; line-height: 1.6; white-space: pre-wrap; }
 .msg.user { align-self: flex-end; background: #e8eef9; }
-.msg.assistant { align-self: flex-start; background: #f5f6f8; }
+.msg.assistant { align-self: stretch; max-width: 100%; background: #f5f6f8; }
+.codebox{margin-top:14px;border-radius:12px;overflow:hidden;background:#0b1220;border:1px solid #1e293b}
+.codebox-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 8px 14px;background:#111a2e;color:#94a3b8;font-size:12.5px;font-weight:600;white-space:normal}
+.code-copy{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:7px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+.code-copy:hover{background:#273449}
+.codebox pre.code-body{margin:0;border-radius:0;background:#0b1220;color:#e2e8f0;padding:14px 16px;white-space:pre;overflow-x:auto;font-size:13.5px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+.tk-c{color:#64748b;font-style:italic}.tk-s{color:#86efac}.tk-k{color:#7dd3fc}.tk-n{color:#fdba74}.tk-f{color:#c4b5fd}
 .msg .recipe-list { margin-top: 8px; }
 .chat-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .inline-recipe { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dde1e7; }
@@ -144,10 +150,139 @@ function boardName(id) {
 function normalizeAnswer(data) {
   if (typeof data.answer === 'string') return { text: data.answer, code: '', diagram: null };
   const a = data.answer || {};
-  return { text: a.text || '', code: a.code || '', diagram: a.diagram || null, boardName: a.boardName || '' };
+  return { text: a.text || '', code: a.code || '', diagram: a.diagram || null, boardName: a.boardName || '', history: a.history || '' };
 }
 
-// 배선 그림: 카탈로그의 보드·부품 사진 위에 핀 좌표로 선을 그립니다 (사진 기준 좌표)
+
+// 배선 그림(회로 연결도): 왼쪽에 보드 핀, 오른쪽에 부품. 같은 색 선은 같은 연결(같은 전기 노드)입니다.
+function buildSchematicSVG(d) {
+  const parts = d.parts || [];
+  const wires = d.wires || [];
+  const boardOrder = (d.board && d.board.pins) || [];
+  const partId = {};
+  parts.forEach(p => { partId[p.key] = p.id; });
+  const idOf = e => e.type === 'board' ? 'B:' + e.pin : 'P:' + e.key + '.' + e.pin;
+
+  // 같은 노드끼리 묶기 (선 색을 노드 단위로 맞춤)
+  const parent = {};
+  const find = x => { parent[x] = parent[x] || x; return parent[x] === x ? x : (parent[x] = find(parent[x])); };
+  wires.forEach(w => { parent[find(idOf(w.a))] = find(idOf(w.b)); });
+  const POWER = ['5V', '3V3', 'VIN', 'VBUS', 'VSYS'];
+  const nets = {};
+  wires.forEach(w => [w.a, w.b].forEach(e => {
+    const r = find(idOf(e));
+    nets[r] = nets[r] || { gnd: false, pwr: false };
+    if (e.type === 'board' && e.pin === 'GND') nets[r].gnd = true;
+    if (e.type === 'board' && POWER.includes(e.pin)) nets[r].pwr = true;
+    if (e.type === 'part' && (e.pin === '12V' || (/battery/.test(partId[e.key] || '') && e.pin === '+'))) nets[r].pwr = true;
+  }));
+  const PALETTE = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#7c3aed'];
+  let pi = 0;
+  const netColor = {};
+  Object.keys(nets).forEach(r => {
+    netColor[r] = nets[r].gnd ? '#111827' : nets[r].pwr ? '#dc2626' : PALETTE[(pi++) % PALETTE.length];
+  });
+  const colorOf = w => netColor[find(idOf(w.a))];
+
+  // 보드 쪽: 실제로 쓰인 핀만, 보드 핀 순서대로
+  const usedBoard = [];
+  wires.forEach(w => [w.a, w.b].forEach(e => { if (e.type === 'board' && !usedBoard.includes(e.pin)) usedBoard.push(e.pin); }));
+  usedBoard.sort((a, b) => boardOrder.indexOf(a) - boardOrder.indexOf(b));
+
+  const TOP = 46, ROW = 30, BX = 10, BW = 200, PX = 540, PW = 250, PROW = 28, PGAP = 20;
+  const boardH = 50 + usedBoard.length * ROW + 12;
+  const boardPos = {};
+  usedBoard.forEach((pin, i) => { boardPos[pin] = { x: BX + BW, y: TOP + 50 + i * ROW + ROW / 2 }; });
+
+  // 부품 쪽: 쓰인 핀만 보여 줌
+  const usedPart = {};
+  wires.forEach(w => [w.a, w.b].forEach(e => {
+    if (e.type === 'part') { usedPart[e.key] = usedPart[e.key] || []; if (!usedPart[e.key].includes(e.pin)) usedPart[e.key].push(e.pin); }
+  }));
+  const partPos = {};
+  const partBoxes = [];
+  let y = TOP;
+  parts.forEach(p => {
+    const pins = (p.pins || []).filter(x => (usedPart[p.key] || []).includes(x));
+    const headH = p.image ? 78 : 44;
+    const h = headH + pins.length * PROW + 10;
+    partBoxes.push({ p, pins, y, h, headH });
+    pins.forEach((pin, i) => { partPos[p.key + '.' + pin] = { x: PX, y: y + headH + i * PROW + PROW / 2 }; });
+    y += h + PGAP;
+  });
+  const H = Math.max(TOP + boardH, y) + 20;
+  const W = PX + PW + 10;
+  const pos = e => e.type === 'board' ? boardPos[e.pin] : partPos[e.key + '.' + e.pin];
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="배선 그림" font-family="system-ui, sans-serif">`;
+  s += `<text x="${BX}" y="22" font-size="15" font-weight="700" fill="#1b2430">배선 그림</text>`;
+  s += `<text x="${BX}" y="38" font-size="11.5" fill="#6b7786">같은 색 선은 서로 이어진 한 연결입니다. 검은 선은 GND, 빨간 선은 전원입니다.</text>`;
+
+  // 선 (부품끼리 선은 부품 왼쪽 통로로 돌려서 그림)
+  let lane = 0;
+  wires.forEach(w => {
+    const p1 = pos(w.a), p2 = pos(w.b);
+    if (!p1 || !p2) return;
+    const c = colorOf(w);
+    let path;
+    if (w.a.type === 'part' && w.b.type === 'part') {
+      const lx = PX - 36 - (lane++ % 6) * 14;
+      path = `M${p1.x},${p1.y} C${lx},${p1.y} ${lx},${p2.y} ${p2.x},${p2.y}`;
+    } else {
+      const [b, q] = w.a.type === 'board' ? [p1, p2] : [p2, p1];
+      path = `M${b.x},${b.y} C${b.x + 150},${b.y} ${q.x - 150},${q.y} ${q.x},${q.y}`;
+    }
+    s += `<path d="${path}" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>`;
+    s += `<path d="${path}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  });
+
+  // 보드 상자
+  s += `<rect x="${BX}" y="${TOP}" width="${BW}" height="${boardH}" rx="12" fill="#0f766e"/>`;
+  s += `<text x="${BX + 14}" y="${TOP + 30}" font-size="14" font-weight="700" fill="#ffffff">${escapeHtml(d.board && d.board.name || '보드')}</text>`;
+  usedBoard.forEach(pin => {
+    const p = boardPos[pin];
+    s += `<rect x="${BX + 12}" y="${p.y - 11}" width="${BW - 24}" height="22" rx="6" fill="#115e59"/>`;
+    s += `<text x="${BX + BW - 18}" y="${p.y + 4.5}" font-size="13" font-weight="700" fill="#ffffff" text-anchor="end">${escapeHtml(pin)}</text>`;
+    s += `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>`;
+  });
+
+  // 부품 상자
+  partBoxes.forEach(({ p, pins, y, h, headH }) => {
+    s += `<rect x="${PX}" y="${y}" width="${PW}" height="${h}" rx="12" fill="#ffffff" stroke="#cfd7e2"/>`;
+    s += `<text x="${PX + 14}" y="${y + 22}" font-size="14" font-weight="700" fill="#0f766e">${escapeHtml(p.key)}</text>`;
+    const title = (p.title || p.id).length > 24 ? (p.title || p.id).slice(0, 23) + '…' : (p.title || p.id);
+    s += `<text x="${PX + 14}" y="${y + 38}" font-size="11.5" fill="#6b7786">${escapeHtml(title)}</text>`;
+    if (p.image) s += `<image href="${escapeHtml(p.image)}" x="${PX + PW - 96}" y="${y + 6}" width="88" height="66" preserveAspectRatio="xMidYMid meet"/>`;
+    pins.forEach((pin, i) => {
+      const py = y + headH + i * PROW + PROW / 2;
+      s += `<text x="${PX + 16}" y="${py + 4.5}" font-size="13" font-weight="600" fill="#1b2430">${escapeHtml(pin)}</text>`;
+      s += `<circle cx="${PX}" cy="${py}" r="5.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>`;
+    });
+  });
+  s += '</svg>';
+  return s;
+}
+
+// 코드 색칠 (간단한 C/C++ 구문 강조)
+function highlightCode(code) {
+  const KW = /^(void|int|long|float|double|char|bool|boolean|byte|const|unsigned|if|else|for|while|do|return|switch|case|break|continue|define|include|static|struct|class|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|uint8_t|uint16_t|uint32_t|String)$/;
+  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(#\s*\w+)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)(\s*\()?/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += escapeHtml(code.slice(last, m.index));
+    if (m[1]) out += `<span class="tk-c">${escapeHtml(m[1])}</span>`;
+    else if (m[2]) out += `<span class="tk-s">${escapeHtml(m[2])}</span>`;
+    else if (m[3]) out += `<span class="tk-k">${escapeHtml(m[3])}</span>`;
+    else if (m[4]) out += `<span class="tk-n">${escapeHtml(m[4])}</span>`;
+    else if (KW.test(m[5])) out += `<span class="tk-k">${escapeHtml(m[5])}</span>` + escapeHtml(m[6] || '');
+    else if (m[6]) out += `<span class="tk-f">${escapeHtml(m[5])}</span>` + escapeHtml(m[6]);
+    else out += escapeHtml(m[0]);
+    last = re.lastIndex;
+  }
+  return out + escapeHtml(code.slice(last));
+}
+
+// (이전 저장 대화용) 배선 그림: 카탈로그의 보드·부품 사진 위에 핀 좌표로 선을 그립니다 (사진 기준 좌표)
 function buildCatalogSVG(d) {
   const board = d.board;
   const parts = d.parts || [];
@@ -309,7 +444,7 @@ function render() {
 function heroView() {
   return el('div', { class: 'hero' }, [
     el('h1', { text: '무엇을 만들고 싶으세요?' }),
-    el('p', { text: '보드를 고르고 질문하면, 설명과 코드, 배선 그림을 알려 드립니다. 회로가 있다면 부품과 연결을 글로 적어 주세요.' })
+    el('p', { text: '보드를 고르고 만들고 싶은 것만 말하면, 필요한 부품과 배선 그림, 코드를 알려 드립니다. 부품을 바꾸거나 더하고 싶으면 이어서 말해 주세요.' })
   ]);
 }
 
@@ -344,7 +479,7 @@ function chatView() {
 
   const textarea = el('textarea', {
     id: 'question',
-    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예시) 만들려는 것: 버튼을 누르면 LED 켜기\n사용할 부품: 아두이노 우노, 버튼 1개, LED 1개, 220Ω 저항 1개'
+    placeholder: hasChat ? '이어서 말해 주세요. 예) 부저도 추가하고 싶어 (Enter 전송, Shift+Enter 줄바꿈)' : '예시) 라인 트레이서 만들고 싶어\n예시) 버튼을 누르면 LED가 켜지게 하고 싶어'
   });
   textarea.value = state.question;
   textarea.addEventListener('input', () => { state.question = textarea.value; });
@@ -373,19 +508,29 @@ function chatView() {
 
 function answerView(answer) {
   const parts = [el('div', { class: 'msg-text', text: answer.text })];
+  const d = answer.diagram;
 
-  if (answer.diagram && answer.diagram.kind === 'catalog' && answer.diagram.wires && answer.diagram.wires.length) {
+  if (d && d.wires && d.wires.length && (d.kind === 'schematic' || d.kind === 'catalog')) {
     const box = el('div', { class: 'diagram' });
-    box.innerHTML = buildCatalogSVG(answer.diagram);
+    box.innerHTML = d.kind === 'schematic' ? buildSchematicSVG(d) : buildCatalogSVG(d);
     parts.push(box);
+    if (d.skipped) parts.push(el('p', { class: 'muted', text: `그림으로 옮기지 못한 연결 ${d.skipped}개는 설명 글을 따라 주세요.` }));
   }
 
   if (answer.code) {
-    const copy = el('button', { class: 'btn btn-ghost', text: '복사', onclick: () => {
-      if (navigator.clipboard) navigator.clipboard.writeText(answer.code);
-    } });
-    parts.push(el('div', { class: 'code-head' }, [el('div', { class: 'section-title', text: '코드' }), copy]));
-    parts.push(el('pre', null, [el('code', { text: answer.code })]));
+    const copy = el('button', { class: 'code-copy', text: '복사' });
+    copy.onclick = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(answer.code).then(() => {
+        copy.textContent = '복사됨';
+        setTimeout(() => { copy.textContent = '복사'; }, 1500);
+      });
+    };
+    const pre = el('pre', { class: 'code-body' });
+    pre.innerHTML = '<code>' + highlightCode(answer.code) + '</code>';
+    parts.push(el('div', { class: 'codebox' }, [
+      el('div', { class: 'codebox-head' }, [el('span', { text: '코드 · Arduino (C++)' }), copy]),
+      pre
+    ]));
   }
   return parts;
 }
@@ -420,6 +565,7 @@ async function sendMessage() {
   const history = state.messages.slice(-MAX_HISTORY).map(m => {
     if (m.role === 'user') return { role: 'user', content: m.content };
     const a = m.answer || {};
+    if (a.history) return { role: 'assistant', content: a.history };
     return { role: 'assistant', content: a.code ? `${a.text}\n${a.code}` : (a.text || m.content || '') };
   });
   state.messages.push({ role: 'user', content: question });
