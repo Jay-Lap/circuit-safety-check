@@ -215,15 +215,17 @@ class handler(BaseHTTPRequestHandler):
             return self._send(500, {'error': '서버 설정이 아직 완료되지 않았습니다.'})
 
         image = body.get('image')
+        image_failed = False
         if image is not None:
             if not (isinstance(image, str) and image.startswith('data:image/') and len(image) <= MAX_IMAGE_CHARS):
                 return self._send(400, {'error': '이미지는 4.5MB 이하의 사진 파일만 올릴 수 있습니다.'})
             try:
                 image_note = describe_image(api_key, image)
+                question = f'[업로드한 회로 이미지 내용]\n{image_note}\n\n[질문]\n{question}'
             except Exception as err:
+                # 사진을 읽지 못해도 질문만으로 답하고, 그 사실을 답변 앞에 밝힙니다.
                 print('Image description failed:', err)
-                return self._send(502, {'error': '이미지를 읽지 못했습니다. 다른 사진으로 다시 시도해 주세요.'})
-            question = f'[업로드한 회로 이미지 내용]\n{image_note}\n\n[질문]\n{question}'
+                image_failed = True
 
         system_prompt = build_system_prompt(board)
         history = clean_history(body.get('history'))
@@ -247,4 +249,6 @@ class handler(BaseHTTPRequestHandler):
 
         answer = parse_answer(content, is_industrial(board))
         answer['boardName'] = board.get('name')
+        if image_failed:
+            answer['text'] = '사진을 읽지 못해 질문만으로 답합니다. 사진 내용이 필요하면 더 선명한 사진으로 다시 올려 주세요.\n\n' + answer['text']
         return self._send(200, {'answer': answer})
