@@ -71,6 +71,12 @@
 .diagram svg{display:block;width:100%;height:auto;min-width:520px}
 .code-head{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .code-head .section-title{margin:0}
+.history{margin-bottom:16px}
+.history-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.history-item.active{border-color:var(--accent)}
+.history-open{all:unset;cursor:pointer;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-title{font-weight:600;font-size:14px}
 </style>
 </head>
 <body>
@@ -98,7 +104,8 @@ const state = {
   busy: false,
   messages: [],        // [{role:'user', content} | {role:'assistant', content, answer}]
   error: '',
-  // 이미지 첨부 없이 텍스트 질문만 받습니다 (Solar Pro 4 단독 사용)
+  chatId: null,        // 지금 열려 있는 대화 id (첫 질문을 보낼 때 만듦)
+  chats: [],           // 저장된 대화 목록 [{id, boardId, title, updatedAt, messages}]
 };
 
 // ===== 유틸 =====
@@ -197,23 +204,103 @@ function buildWiringSVG(diagram, boardTitle) {
   return s;
 }
 
-// ===== 대화 저장 (새로고침해도 남도록 브라우저 localStorage에 보관) =====
-const CHAT_KEY = 'cst-chat-v1';
+// ===== 대화 목록 저장 (브라우저 localStorage, 같은 기기·브라우저에만 남음) =====
+const CHATS_KEY = 'cst-chats-v2';
+const OLD_CHAT_KEY = 'cst-chat-v1';
+const MAX_CHATS = 30;
 
-function saveChat() {
-  try {
-    localStorage.setItem(CHAT_KEY, JSON.stringify({ boardId: state.boardId, messages: state.messages }));
-  } catch (e) { /* 저장소를 쓸 수 없으면 새로고침 시 대화만 사라집니다 */ }
+function chatTitle(messages) {
+  const first = messages.find(m => m.role === 'user');
+  return first ? first.content.slice(0, 28) : '새 대화';
 }
 
-function loadChat() {
+function persistChats() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
-    if (saved && Array.isArray(saved.messages)) {
-      state.boardId = typeof saved.boardId === 'string' ? saved.boardId : '';
-      state.messages = saved.messages.filter(m => m && (m.role === 'user' || m.role === 'assistant'));
+    localStorage.setItem(CHATS_KEY, JSON.stringify(state.chats));
+  } catch (e) { /* 저장소를 쓸 수 없으면 목록만 이번 화면에서 유지됩니다 */ }
+}
+
+// 현재 대화를 목록에 반영
+function saveChat() {
+  if (!state.chatId || !state.messages.length) return;
+  const entry = {
+    id: state.chatId,
+    boardId: state.boardId,
+    title: chatTitle(state.messages),
+    updatedAt: Date.now(),
+    messages: state.messages
+  };
+  const idx = state.chats.findIndex(c => c.id === state.chatId);
+  if (idx >= 0) state.chats[idx] = entry; else state.chats.unshift(entry);
+  state.chats = state.chats.slice(0, MAX_CHATS);
+  persistChats();
+}
+
+function loadChats() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CHATS_KEY) || 'null');
+    if (Array.isArray(list)) {
+      state.chats = list.filter(c => c && c.id && Array.isArray(c.messages));
+      return;
+    }
+    // 이전 버전(마지막 대화 하나) 저장분을 목록으로 옮김
+    const old = JSON.parse(localStorage.getItem(OLD_CHAT_KEY) || 'null');
+    if (old && Array.isArray(old.messages) && old.messages.length) {
+      state.chats = [{ id: 'chat-' + Date.now(), boardId: old.boardId || '', title: chatTitle(old.messages), updatedAt: Date.now(), messages: old.messages }];
+      persistChats();
+      localStorage.removeItem(OLD_CHAT_KEY);
     }
   } catch (e) { /* 저장된 값이 깨졌으면 무시 */ }
+}
+
+function newChatId() {
+  return 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+}
+
+function openChat(id) {
+  const c = state.chats.find(x => x.id === id);
+  if (!c) return;
+  state.chatId = c.id;
+  state.boardId = c.boardId;
+  state.messages = c.messages;
+  state.question = '';
+  state.error = '';
+  render();
+}
+
+function deleteChat(id) {
+  state.chats = state.chats.filter(c => c.id !== id);
+  persistChats();
+  if (state.chatId === id) {
+    state.chatId = null;
+    state.messages = [];
+  }
+  render();
+}
+
+function startNewChat() {
+  state.chatId = null;
+  state.messages = [];
+  state.question = '';
+  state.error = '';
+  render();
+}
+
+function historyView() {
+  const items = state.chats.map(c => {
+    const open = el('button', { class: 'history-open', onclick: () => openChat(c.id) }, [
+      el('span', { class: 'history-title', text: c.title }),
+      el('span', { class: 'muted', text: ' ' + boardName(c.boardId) + ' · ' + new Date(c.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+    ]);
+    const del = el('button', { class: 'btn btn-ghost', text: '삭제', onclick: () => {
+      if (confirm('이 대화를 삭제할까요? 되돌릴 수 없습니다.')) deleteChat(c.id);
+    } });
+    return el('li', { class: c.id === state.chatId ? 'history-item active' : 'history-item' }, [open, del]);
+  });
+  return el('div', { class: 'card history' }, [
+    el('div', { class: 'section-title', text: '최근 대화 (이 브라우저에만 저장)' }),
+    el('ul', { class: 'history-list' }, items)
+  ]);
 }
 
 // ===== 화면 구성 =====
@@ -222,6 +309,7 @@ function render() {
   app.innerHTML = '';
   saveChat();
   if (!state.messages.length) app.appendChild(heroView());
+  if (state.chats.length) app.appendChild(historyView());
   app.appendChild(chatView());
   app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
 }
@@ -243,9 +331,9 @@ function chatView() {
     select.appendChild(opt);
   });
   select.addEventListener('change', () => {
+    if (state.messages.length) { state.chatId = null; state.messages = []; }
     state.boardId = select.value;
     state.error = '';
-    state.messages = [];
     render();
   });
 
@@ -284,12 +372,7 @@ function chatView() {
   if (state.busy) send.disabled = true;
   const actions = [send];
   if (hasChat) {
-    actions.push(el('button', { class: 'btn btn-ghost', text: '새 대화', onclick: () => {
-      state.messages = [];
-      state.question = '';
-      state.error = '';
-      render();
-    } }));
+    actions.push(el('button', { class: 'btn btn-ghost', text: '새 대화', onclick: startNewChat }));
   }
   children.push(el('div', { class: 'chat-actions' }, actions));
 
@@ -341,6 +424,7 @@ async function sendMessage() {
   }
 
   // 서버에 보낼 이전 대화 (글 답변과 코드를 함께 보냅니다)
+  if (!state.chatId) state.chatId = newChatId();
   const history = state.messages.slice(-MAX_HISTORY).map(m => {
     if (m.role === 'user') return { role: 'user', content: m.content };
     const a = m.answer || {};
@@ -374,7 +458,7 @@ async function sendMessage() {
 // ===== 시작 =====
 fetch('data/boards.json').then(r => r.json()).then(boardsData => {
   BOARDS = boardsData.boards;
-  loadChat();
+  loadChats();
   state.busy = false;
   render();
 }).catch(() => {
