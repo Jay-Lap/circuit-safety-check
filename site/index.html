@@ -264,7 +264,7 @@ function chatView() {
 
   const textarea = el('textarea', {
     id: 'question',
-    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '만들려는 것: 버튼을 누르면 LED 켜기\n사용할 부품: 아두이노 우노, 버튼 1개, LED 1개, 220Ω 저항 1개'
+    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예시) 만들려는 것: 버튼을 누르면 LED 켜기\n사용할 부품: 아두이노 우노, 버튼 1개, LED 1개, 220Ω 저항 1개'
   });
   textarea.value = state.question;
   textarea.addEventListener('input', () => { state.question = textarea.value; });
