@@ -197,10 +197,30 @@ function buildWiringSVG(diagram, boardTitle) {
   return s;
 }
 
+// ===== 대화 저장 (새로고침해도 남도록 브라우저 localStorage에 보관) =====
+const CHAT_KEY = 'cst-chat-v1';
+
+function saveChat() {
+  try {
+    localStorage.setItem(CHAT_KEY, JSON.stringify({ boardId: state.boardId, messages: state.messages }));
+  } catch (e) { /* 저장소를 쓸 수 없으면 새로고침 시 대화만 사라집니다 */ }
+}
+
+function loadChat() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null');
+    if (saved && Array.isArray(saved.messages)) {
+      state.boardId = typeof saved.boardId === 'string' ? saved.boardId : '';
+      state.messages = saved.messages.filter(m => m && (m.role === 'user' || m.role === 'assistant'));
+    }
+  } catch (e) { /* 저장된 값이 깨졌으면 무시 */ }
+}
+
 // ===== 화면 구성 =====
 function render() {
   const app = document.getElementById('app');
   app.innerHTML = '';
+  saveChat();
   if (!state.messages.length) app.appendChild(heroView());
   app.appendChild(chatView());
   app.appendChild(el('p', { class: 'disclaimer', text: '이 도구는 AI 답변을 보조로 제공합니다. 실제 배선 전에는 부품 데이터시트를 확인하고, 최종 점검은 자격을 갖춘 담당자가 해야 합니다.' }));
@@ -244,7 +264,7 @@ function chatView() {
 
   const textarea = el('textarea', {
     id: 'question',
-    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '예: 버튼을 누르면 LED가 켜지게 하고 싶어요'
+    placeholder: hasChat ? '이어서 질문하세요 (Enter 전송, Shift+Enter 줄바꿈)' : '만들려는 것: 버튼을 누르면 LED 켜기\n사용할 부품: 아두이노 우노, 버튼 1개, LED 1개, 220Ω 저항 1개'
   });
   textarea.value = state.question;
   textarea.addEventListener('input', () => { state.question = textarea.value; });
@@ -354,6 +374,8 @@ async function sendMessage() {
 // ===== 시작 =====
 fetch('data/boards.json').then(r => r.json()).then(boardsData => {
   BOARDS = boardsData.boards;
+  loadChat();
+  state.busy = false;
   render();
 }).catch(() => {
   document.getElementById('app').innerHTML =
