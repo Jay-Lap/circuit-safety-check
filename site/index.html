@@ -159,231 +159,368 @@ function normalizeAnswer(data) {
 }
 
 
-// 배선 그림: 왼쪽 보드, 가운데 빵판, 오른쪽 모듈.
-// LED·저항·버튼 같은 작은 부품은 빵판에 직접 꽂고, 모듈(모터 드라이버, 센서 모듈 등)은 오른쪽에 두고 점퍼선으로 잇습니다.
-// 빵판의 같은 세로줄(a~e, f~j)은 서로 이어져 있으므로, 연결 하나마다 세로줄 하나를 씁니다.
+// ===== 빵판 배치 (틴커캐드 Breadboard Small 기준: 1~30번 줄, a~j 행) =====
+// 빵판에서 a~e 다섯 구멍이 한 묶음, f~j 다섯 구멍이 한 묶음으로 이어져 있습니다. 이 묶음 하나를 "노드"라고 부릅니다.
+// LED·저항·버튼 같은 작은 부품은 실제 다리 간격대로 빵판에 꽂고, 전원·GND는 레일과 점퍼선으로 잇습니다.
+// 모듈(모터 드라이버, 센서 모듈 등)은 빵판 밖에 두고 점퍼선으로 잇습니다.
 const ONBOARD_PARTS = /^(red-led|green-led|yellow-led|tactile-pushbutton|220-ohm-resistor|10-kilohm-resistor|10-kilohm-potentiometer|light-dependent-resistor|ntc-thermistor|piezo-buzzer|pn2222a|bc547|1n4007|100-uf)/;
+const ROWS = 'abcdefghij';
 
-function partIconSVG(p, cx, cy, flip) {
-  const id = p.id || '';
-  let s = '';
-  if (/led/.test(id)) {
-    const c = /green/.test(id) ? '#22c55e' : /yellow/.test(id) ? '#facc15' : '#ef4444';
-    s += `<rect x="${cx - 11}" y="${cy + (flip ? -9 : 5)}" width="22" height="4" rx="1.5" fill="${c}" opacity="0.85"/>`;
-    s += `<path d="M${cx - 9},${cy + (flip ? -6 : 6)} L${cx - 9},${cy} A9,9 0 0 1 ${cx + 9},${cy} L${cx + 9},${cy + (flip ? -6 : 6)} Z" fill="${c}" stroke="rgba(0,0,0,.25)" transform="${flip ? `rotate(180 ${cx} ${cy})` : ''}"/>`;
-    s += `<circle cx="${cx - 3}" cy="${cy - (flip ? -3 : 3)}" r="2.5" fill="#ffffff" opacity="0.7"/>`;
-  } else if (/resistor/.test(id) && !/light/.test(id)) {
-    const bands = /220/.test(id) ? ['#dc2626', '#dc2626', '#7c2d12'] : ['#7c2d12', '#111827', '#ea580c'];
-    s += `<rect x="${cx - 14}" y="${cy - 5}" width="28" height="10" rx="5" fill="#e9d3a8" stroke="#b9a37a"/>`;
-    bands.forEach((c, i) => { s += `<rect x="${cx - 8 + i * 5}" y="${cy - 5}" width="2.6" height="10" fill="${c}"/>`; });
-    s += `<rect x="${cx + 8}" y="${cy - 5}" width="2.6" height="10" fill="#d4a017"/>`;
-  } else if (/pushbutton/.test(id)) {
-    s += `<rect x="${cx - 12}" y="${cy - 12}" width="24" height="24" rx="3" fill="#4b5563" stroke="#1f2937"/>`;
-    s += `<circle cx="${cx}" cy="${cy}" r="7" fill="#111827"/>`;
-  } else if (/potentiometer/.test(id)) {
-    s += `<rect x="${cx - 14}" y="${cy - 11}" width="28" height="22" rx="3" fill="#2563eb"/>`;
-    s += `<circle cx="${cx}" cy="${cy}" r="7" fill="#f8fafc"/><line x1="${cx}" y1="${cy}" x2="${cx + 4}" y2="${cy - 5}" stroke="#334155" stroke-width="2"/>`;
-  } else if (/light-dependent/.test(id)) {
-    s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#fde68a" stroke="#a16207"/>`;
-    s += `<path d="M${cx - 6},${cy - 3} L${cx - 3},${cy + 3} L${cx},${cy - 3} L${cx + 3},${cy + 3} L${cx + 6},${cy - 3}" fill="none" stroke="#b91c1c" stroke-width="1.4"/>`;
-  } else if (/ntc/.test(id)) {
-    s += `<ellipse cx="${cx}" cy="${cy}" rx="7" ry="8" fill="#78350f"/>`;
-  } else if (/buzzer/.test(id)) {
-    s += `<circle cx="${cx}" cy="${cy}" r="12" fill="#111827"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="#4b5563"/>`;
-  } else if (/pn2222a|bc547/.test(id)) {
-    s += `<path d="M${cx - 10},${cy + 7} L${cx - 10},${cy - 1} A10,9 0 0 1 ${cx + 10},${cy - 1} L${cx + 10},${cy + 7} Z" fill="#1f2937"/>`;
-  } else if (/1n4007/.test(id)) {
-    s += `<rect x="${cx - 12}" y="${cy - 4.5}" width="24" height="9" rx="2" fill="#111827"/><rect x="${cx + 6}" y="${cy - 4.5}" width="3" height="9" fill="#d1d5db"/>`;
-  } else if (/100-uf/.test(id)) {
-    s += `<rect x="${cx - 8}" y="${cy - 11}" width="16" height="22" rx="4" fill="#1e3a8a"/><rect x="${cx + 3}" y="${cy - 11}" width="3" height="22" fill="#cbd5e1"/>`;
-  } else {
-    s += `<rect x="${cx - 12}" y="${cy - 9}" width="24" height="18" rx="4" fill="#64748b"/>`;
-  }
-  return s;
+// 부품 다리 간격 (몇 번째 줄에 꽂히는지). straddle: 가운데 홈을 가로질러 e행과 f행에 함께 꽂힘
+function footprint(id) {
+  if (/led/.test(id)) return { legs: [['+', 0], ['-', 1]] };
+  if (/220-ohm|10-kilohm-resistor|1n4007/.test(id)) return { legs: id.includes('1n4007') ? [['A', 0], ['K', 4]] : [['1', 0], ['2', 4]] };
+  if (/light-dependent|ntc/.test(id)) return { legs: [['1', 0], ['2', 2]] };
+  if (/potentiometer/.test(id)) return { legs: [['1', 0], ['W', 1], ['2', 2]] };
+  if (/pn2222a|bc547/.test(id)) return { legs: [['E', 0], ['B', 1], ['C', 2]] };
+  if (/buzzer/.test(id)) return { legs: [['+', 0], ['-', 2]] };
+  if (/100-uf/.test(id)) return { legs: [['+', 0], ['-', 1]] };
+  if (/pushbutton/.test(id)) return { legs: [['1', 0], ['2', 2]], straddle: true };
+  return { legs: [] };
 }
 
-function buildSchematicSVG(d) {
+function layoutBreadboard(d) {
   const parts = d.parts || [];
   const wires = d.wires || [];
   const boardOrder = (d.board && d.board.pins) || [];
   const partById = {};
   parts.forEach(p => { partById[p.key] = p; });
-  const onboard = key => partById[key] && ONBOARD_PARTS.test(partById[key].id);
+  const onboard = key => partById[key] && ONBOARD_PARTS.test(partById[key].id) && footprint(partById[key].id).legs.length;
   const idOf = e => e.type === 'board' ? 'B:' + e.pin : 'P:' + e.key + '.' + e.pin;
 
-  // 1) 같은 전기 노드끼리 묶기
+  // 1) 전기적으로 이어진 끝점끼리 묶기
   const parent = {};
   const find = x => { parent[x] = parent[x] || x; return parent[x] === x ? x : (parent[x] = find(parent[x])); };
   wires.forEach(w => { parent[find(idOf(w.a))] = find(idOf(w.b)); });
   const POWER = ['5V', '3V3', 'VIN', 'VBUS', 'VSYS'];
   const nets = {}, netOrder = [];
-  const usedPins = {}; // key -> [pin]
   wires.forEach(w => [w.a, w.b].forEach(e => {
     const r = find(idOf(e));
-    if (!nets[r]) { nets[r] = { gnd: false, pwr: false, boardPwr: false, ends: [], seen: {} }; netOrder.push(r); }
+    if (!nets[r]) { nets[r] = { id: r, gnd: false, boardPwr: false, pwr: false, ends: [], seen: {}, nodes: [] }; netOrder.push(r); }
     const n = nets[r];
     if (!n.seen[idOf(e)]) { n.seen[idOf(e)] = 1; n.ends.push(e); }
     if (e.type === 'board' && e.pin === 'GND') n.gnd = true;
-    if (e.type === 'board' && POWER.includes(e.pin)) { n.pwr = true; n.boardPwr = true; }
+    if (e.type === 'board' && POWER.includes(e.pin)) { n.boardPwr = true; n.pwr = true; }
     if (e.type === 'part' && (e.pin === '12V' || (/battery/.test((partById[e.key] || {}).id || '') && e.pin === '+'))) n.pwr = true;
-    if (e.type === 'part') { usedPins[e.key] = usedPins[e.key] || []; if (!usedPins[e.key].includes(e.pin)) usedPins[e.key].push(e.pin); }
   }));
-
   const PALETTE = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#7c3aed', '#0d9488', '#c2410c'];
-  let pi = 0, plusUsed = false;
+  let pi = 0, plusTaken = false;
   netOrder.forEach(r => {
     const n = nets[r];
-    const hasBoard = n.ends.some(e => e.type === 'board');
-    const hasOnboard = n.ends.some(e => e.type === 'part' && onboard(e.key));
-    if (n.gnd) { n.place = 'rail-'; n.color = '#1e3a8a'; }
-    else if (n.pwr && n.boardPwr && !plusUsed) { n.place = 'rail+'; n.color = '#dc2626'; plusUsed = true; }
-    else if (!hasBoard && !hasOnboard && n.ends.length === 2) { n.place = 'direct'; n.color = n.pwr ? '#ea580c' : PALETTE[(pi++) % PALETTE.length]; }
-    else { n.place = 'col'; n.color = n.pwr ? '#ea580c' : PALETTE[(pi++) % PALETTE.length]; }
+    if (n.gnd) { n.rail = '-'; n.color = '#1f2937'; }
+    else if (n.boardPwr && !plusTaken) { n.rail = '+'; n.color = '#dc2626'; plusTaken = true; }
+    else n.color = n.pwr ? '#ea580c' : PALETTE[(pi++) % PALETTE.length];
   });
-  const netOf = e => nets[find(idOf(e))];
+  const netOfEnd = e => nets[find(idOf(e))];
 
-  // 2) 빵판 세로줄 배정: 빵판에 꽂는 부품의 다리 순서대로, 그다음 나머지 연결
-  const onParts = parts.filter(p => onboard(p.key) && (usedPins[p.key] || []).length);
-  const offParts = parts.filter(p => !onboard(p.key) && (usedPins[p.key] || []).length);
-  let col = 3;
-  const legCol = {};
-  onParts.forEach(p => {
-    const pins = (p.pins || []).filter(x => usedPins[p.key].includes(x));
-    pins.forEach(pin => {
-      const n = netOf({ type: 'part', key: p.key, pin });
-      if (n.place === 'col') {
-        if (n.col === undefined) { n.col = col; col += 2; }
-        legCol[p.key + '.' + pin] = n.col;
-      } else { legCol[p.key + '.' + pin] = col; col += 2; }
+  // 2) 빵판에 꽂을 부품 순서: 보드 신호 핀에 붙은 부품부터, 이어진 부품을 따라가며
+  const onParts = parts.filter(p => onboard(p.key));
+  const touches = p => footprint(p.id).legs.map(([pin]) => netOfEnd({ type: 'part', key: p.key, pin })).filter(Boolean);
+  const order = [];
+  const boardRank = p => Math.min(9999, ...touches(p).flatMap(n => n.ends.filter(e => e.type === 'board' && !n.rail).map(e => boardOrder.indexOf(e.pin))).filter(i => i >= 0));
+  const pending = onParts.slice().sort((a, b) => boardRank(a) - boardRank(b));
+  while (pending.length) {
+    // 이미 놓인 부품과 신호선(레일 아님)을 나누는 부품을 먼저
+    let idx = pending.findIndex(p => touches(p).some(n => !n.rail && order.some(q => touches(q).includes(n))));
+    if (idx < 0) idx = 0;
+    order.push(pending.splice(idx, 1)[0]);
+  }
+
+  // 3) 부품 배치: 구멍(c, r) 사용 여부와 노드(c, 위/아래) 주인 관리
+  const holeUsed = new Set();
+  const nodeOwner = {};
+  const half = r => (r <= 4 ? 'up' : 'dn');
+  const nodeKey = (c, h) => c + ':' + h;
+  const spans = { up: [], dn: [] };
+  const placed = [];
+  const links = []; // 같은 연결인데 다른 노드에 놓인 경우 잇는 점퍼 {c1,h1,c2,h2,net}
+  let maxCol = 0;
+
+  const legNet = (p, pin) => netOfEnd({ type: 'part', key: p.key, pin }) || { id: 'NC:' + p.key + '.' + pin, nodes: [], ends: [], color: '#9ca3af', nc: true };
+
+  order.forEach(p => {
+    const fp = footprint(p.id);
+    const width = Math.max(...fp.legs.map(l => l[1]));
+    let best = null;
+    for (let c0 = 1; c0 < 60; c0++) {
+      for (const mirror of [false, true]) {
+        for (const h of fp.straddle ? ['both'] : ['up', 'dn']) {
+          const legs = fp.legs.map(([pin, dc]) => ({ pin, c: c0 + (mirror ? width - dc : dc), net: legNet(p, pin) }));
+          const halves = h === 'both' ? ['up', 'dn'] : [h];
+          let ok = true, score = 0;
+          for (const L of legs) {
+            for (const hh of halves) {
+              const owner = nodeOwner[nodeKey(L.c, hh)];
+              if (owner && owner !== L.net.id) ok = false;
+              if (owner === L.net.id) score += 10;
+              else if (L.net.nodes.length && !L.net.nc) score -= 6;
+            }
+          }
+          if (!ok) continue;
+          // 다른 부품 몸체와 겹치지 않게 (같은 연결로 끝 줄만 함께 쓰는 경우는 허용)
+          const lo = c0, hi = c0 + width;
+          for (const hh of halves) {
+            for (const s of spans[hh]) {
+              if (lo <= s.hi + 1 && hi >= s.lo - 1) {
+                const shared = (lo === s.hi && legs.some(L => L.c === lo && s.netAt[lo] === L.net.id)) ||
+                               (hi === s.lo && legs.some(L => L.c === hi && s.netAt[hi] === L.net.id));
+                if (!shared) ok = false;
+              }
+            }
+          }
+          if (!ok) continue;
+          // 다리를 꽂을 행 찾기 (위: e→a, 아래: f→j). 버튼은 e행과 f행 고정
+          let rows = null;
+          if (h === 'both') {
+            if (legs.every(L => !holeUsed.has(L.c + ':4') && !holeUsed.has(L.c + ':5'))) rows = [4, 5];
+          } else {
+            const cand = h === 'up' ? [4, 3, 2, 1] : [5, 6, 7, 8];
+            const r = cand.find(r => legs.every(L => !holeUsed.has(L.c + ':' + r)));
+            if (r !== undefined) rows = [r];
+          }
+          if (!rows) continue;
+          score += (h === 'dn' ? -0.4 : 0) - c0 * 0.05;
+          if (!best || score > best.score) best = { score, legs, h, rows, lo, hi, mirror };
+        }
+      }
+      if (best && best.score >= 0 && c0 > (best.lo + 6)) break;
+    }
+    if (!best) return;
+    const halves = best.h === 'both' ? ['up', 'dn'] : [best.h];
+    const netAt = {};
+    best.legs.forEach(L => {
+      netAt[L.c] = L.net.id;
+      best.rows.forEach(r => holeUsed.add(L.c + ':' + r));
+      halves.forEach(hh => {
+        const k = nodeKey(L.c, hh);
+        if (!nodeOwner[k]) {
+          // 이 연결이 이미 다른 노드에 있으면 점퍼로 이어 줌
+          if (L.net.nodes.length && !L.net.nc && !L.net.rail) {
+            const near = L.net.nodes.slice().sort((a, b) => Math.abs(a.c - L.c) - Math.abs(b.c - L.c))[0];
+            links.push({ c1: near.c, h1: near.h, c2: L.c, h2: hh, net: L.net });
+          }
+          nodeOwner[k] = L.net.id;
+          if (!L.net.nc) L.net.nodes.push({ c: L.c, h: hh });
+        }
+      });
+      maxCol = Math.max(maxCol, L.c);
     });
-    col += 1;
+    halves.forEach(hh => spans[hh].push({ lo: best.lo, hi: best.hi, netAt }));
+    placed.push({ p, legs: best.legs, rows: best.rows, h: best.h });
   });
-  const boardIdx = n => Math.min(...n.ends.map(e => e.type === 'board' && boardOrder.includes(e.pin) ? boardOrder.indexOf(e.pin) : 9999));
-  netOrder.filter(r => nets[r].place === 'col' && nets[r].col === undefined)
-    .sort((a, b) => boardIdx(nets[a]) - boardIdx(nets[b]))
-    .forEach(r => { nets[r].col = col; col += 2; });
-  const C = Math.max(30, col + 6);
+  // 버튼처럼 위·아래에 같은 다리가 꽂힌 부품은 두 노드를 이미 잇고 있으므로 링크에서 뺍니다
+  const sameBody = l => placed.some(pp => pp.h === 'both' && pp.legs.some(L => L.c === l.c1 && L.c === l.c2 && L.net === l.net));
+  const realLinks = links.filter(l => !sameBody(l));
 
-  // 3) 부품을 빵판 위쪽(a~e) 또는 아래쪽(f~j)에 놓기: 다리 범위가 겹치면 아래쪽으로
-  const upperRanges = [], lowerRanges = [];
-  const placed = onParts.map(p => {
-    const pins = (p.pins || []).filter(x => usedPins[p.key].includes(x));
-    const cols = pins.map(pin => legCol[p.key + '.' + pin]);
-    const lo = Math.min(...cols), hi = Math.max(...cols);
-    const clash = rs => rs.some(([a, b]) => lo < b && hi > a);
-    let half = 'up';
-    if (clash(upperRanges)) half = clash(lowerRanges) ? 'up' : 'down';
-    (half === 'up' ? upperRanges : lowerRanges).push([lo, hi]);
-    return { p, pins, cols, half };
-  });
+  const C = Math.max(30, maxCol + 3);
 
-  // 4) 좌표
-  const TOP = 56, ROW = 30, BX = 10, BW = 190, P = 16;
-  const usedBoard = [];
-  wires.forEach(w => [w.a, w.b].forEach(e => { if (e.type === 'board' && !usedBoard.includes(e.pin)) usedBoard.push(e.pin); }));
-  usedBoard.sort((a, b) => boardOrder.indexOf(a) - boardOrder.indexOf(b));
-  const boardH = 50 + usedBoard.length * ROW + 12;
-  const pinPos = {};
-  usedBoard.forEach((pin, i) => { pinPos['B:' + pin] = { x: BX + BW, y: TOP + 50 + i * ROW + ROW / 2, dir: 1 }; });
-
-  const BBX = BX + BW + 80, BBY = TOP + 10, BBW = C * P + 40;
-  const colX = c => BBX + 26 + c * P;
-  const yTopPlus = BBY + 18, yTopMinus = yTopPlus + P;
-  const rowY = i => yTopMinus + 2 * P + i * P + (i >= 5 ? P : 0);
-  const yBotPlus = rowY(9) + 2 * P, yBotMinus = yBotPlus + P;
-  const BBH = yBotMinus + 18 - BBY;
-  const railY = { 'rail+': { top: yTopPlus, bot: yBotPlus }, 'rail-': { top: yTopMinus, bot: yBotMinus } };
-
-  const PX = BBX + BBW + 90, PW = 240, PROW = 28, PGAP = 18;
-  const partBoxes = [];
-  let y = TOP;
-  offParts.forEach(p => {
-    const pins = (p.pins || []).filter(x => usedPins[p.key].includes(x));
-    const headH = p.image ? 78 : 44;
-    const h = headH + pins.length * PROW + 10;
-    partBoxes.push({ p, pins, y, h, headH });
-    pins.forEach((pin, i) => { pinPos['P:' + p.key + '.' + pin] = { x: PX, y: y + headH + i * PROW + PROW / 2, dir: -1 }; });
-    y += h + PGAP;
-  });
-  const W = offParts.length ? PX + PW + 10 : BBX + BBW + 20;
-  const H = Math.max(TOP + boardH, BBY + BBH + (onParts.length ? 36 + onParts.length * 16 : 0), y) + 24;
-
-  // 5) 구멍 배정
-  const slot = {}; // 세로줄마다 남은 구멍 순번
-  const take = (c, kind) => {
-    const k = slot[c] = slot[c] || { upJ: 0, upL: 4, dnL: 5, dnJ: 9, up: false, dn: false };
-    let r;
-    if (kind === 'upJ') r = k.upJ <= k.upL ? k.upJ++ : k.upL--;
-    else if (kind === 'upL') r = k.upL >= k.upJ ? k.upL-- : k.upJ++;
-    else if (kind === 'dnL') r = k.dnL <= k.dnJ ? k.dnL++ : k.dnJ--;
-    else r = k.dnJ >= k.dnL ? k.dnJ-- : k.dnL++;
-    r = Math.max(0, Math.min(9, r));
-    if (r <= 4) k.up = true; else k.dn = true;
-    return r;
+  // 4) 남은 구멍 고르기
+  const freeHole = (c, h) => {
+    const rs = h === 'up' ? [0, 1, 2, 3, 4] : [9, 8, 7, 6, 5];
+    const r = rs.find(r => !holeUsed.has(c + ':' + r));
+    if (r === undefined) return null;
+    holeUsed.add(c + ':' + r);
+    return { c, r };
   };
-  const railUse = { 'rail+': { top: false, bot: false, color: '#dc2626' }, 'rail-': { top: false, bot: false, color: '#1e3a8a' } };
-  const jumpers = []; // {from:{x,y,dir}, x, y, color}
-  const railNext = { 'rail+': { top: 0, bot: C - 4 }, 'rail-': { top: 0, bot: C - 4 } };
 
-  // 보드 핀과 모듈 핀 → 점퍼선
+  // 5) 점퍼선 만들기
+  const jumpers = []; // {from, to, net} from/to: {kind:'hole',c,r} | {kind:'rail',side:'top'|'bot',sign,c} | {kind:'board',pin} | {kind:'part',key,pin}
+  const railCount = { 'top+': 0, 'top-': 0, 'bot+': 0, 'bot-': 0 };
+  const railUse = {};
+  const railHole = (side, sign, c) => { railUse[side + sign] = true; return { kind: 'rail', side, sign, c }; };
+
+  realLinks.forEach(l => {
+    const a = freeHole(l.c1, l.h1), b = freeHole(l.c2, l.h2);
+    if (a && b) jumpers.push({ from: { kind: 'hole', ...a }, to: { kind: 'hole', ...b }, net: l.net, inner: true });
+  });
+  // 레일 연결: 전원·GND 노드 묶음마다 레일로 짧은 점퍼 하나
+  // (버튼처럼 가운데 홈을 가로질러 꽂힌 다리는 위·아래 노드를 이미 잇고 있으므로 한 번만)
+  const straddleCols = new Set();
+  placed.filter(pp => pp.h === 'both').forEach(pp => pp.legs.forEach(Lg => straddleCols.add(Lg.c + ':' + Lg.net.id)));
   netOrder.forEach(r => {
     const n = nets[r];
-    if (n.place === 'direct') return;
-    n.ends.forEach(e => {
-      if (e.type === 'part' && onboard(e.key)) return;
-      const from = pinPos[idOf(e)];
-      if (!from) return;
-      const isBoard = e.type === 'board';
-      if (n.place === 'col') {
-        const rr = take(n.col, isBoard ? 'upJ' : 'dnJ');
-        jumpers.push({ from, x: colX(n.col), y: rowY(rr), color: n.color });
-      } else {
-        const side = isBoard ? 'top' : 'bot';
-        const c = railNext[n.place][side];
-        railNext[n.place][side] = isBoard ? c + 2 : Math.max(c - 2, 0);
-        railUse[n.place][side] = true;
-        jumpers.push({ from, x: colX(c), y: railY[n.place][side], color: n.color });
+    if (!n.rail) return;
+    n.nodes.filter(nd => !(nd.h === 'dn' && straddleCols.has(nd.c + ':' + n.id) && n.nodes.some(x => x.c === nd.c && x.h === 'up'))).forEach(nd => {
+      const hole = freeHole(nd.c, nd.h);
+      if (!hole) return;
+      jumpers.push({ from: { kind: 'hole', ...hole }, to: railHole(nd.h === 'up' ? 'top' : 'bot', n.rail, nd.c), net: n, inner: true });
+    });
+  });
+  // 보드 핀
+  const boardRails = { '+': 0, '-': 0 };
+  netOrder.forEach(r => {
+    const n = nets[r];
+    n.ends.filter(e => e.type === 'board').forEach(e => {
+      if (n.rail) {
+        const c = boardRails[n.rail]++ * 2;
+        jumpers.push({ from: { kind: 'board', pin: e.pin }, to: railHole('top', n.rail, c), net: n });
+      } else if (n.nodes.length) {
+        const nd = n.nodes.find(x => x.h === 'up') || n.nodes[0];
+        const hole = freeHole(nd.c, nd.h);
+        if (hole) jumpers.push({ from: { kind: 'board', pin: e.pin }, to: { kind: 'hole', ...hole }, net: n });
       }
     });
   });
-  // 빵판에 꽂는 부품의 다리
-  const legs = []; // {x1,y1,x2,y2,color,label}
-  const bodies = [];
-  placed.forEach(({ p, pins, cols, half }) => {
-    const xs = cols.map(colX);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const cy = half === 'up' ? rowY(1) + 2 : rowY(8) - 2;
-    const k = pins.length;
-    pins.forEach((pin, i) => {
-      const n = netOf({ type: 'part', key: p.key, pin });
-      const c = cols[i];
-      let hx = colX(c), hy;
-      if (n.place === 'col') hy = rowY(take(c, half === 'up' ? 'upL' : 'dnL'));
-      else if (n.place === 'rail+' || n.place === 'rail-') {
-        const side = half === 'up' ? 'top' : 'bot';
-        railUse[n.place][side] = true;
-        hy = railY[n.place][side];
-      } else hy = rowY(half === 'up' ? 4 : 5);
-      const ax = cx + (i - (k - 1) / 2) * Math.min(10, 20 / Math.max(1, k - 1));
-      legs.push({ x1: ax, y1: cy, x2: hx, y2: hy, color: n.color, label: pin });
-    });
-    bodies.push({ p, cx, cy, half });
+  // 모듈 핀
+  const modRails = { '+': 0, '-': 0 };
+  netOrder.forEach(r => {
+    const n = nets[r];
+    const mods = n.ends.filter(e => e.type === 'part' && !onboard(e.key));
+    if (!mods.length) return;
+    if (n.rail) {
+      mods.forEach(e => {
+        const c = C - 4 - modRails[n.rail]++ * 2;
+        jumpers.push({ from: { kind: 'part', key: e.key, pin: e.pin }, to: railHole('bot', n.rail, c), net: n });
+      });
+    } else if (n.nodes.length) {
+      mods.forEach(e => {
+        const nd = n.nodes.find(x => x.h === 'dn') || n.nodes[0];
+        const hole = freeHole(nd.c, nd.h);
+        if (hole) jumpers.push({ from: { kind: 'part', key: e.key, pin: e.pin }, to: { kind: 'hole', ...hole }, net: n });
+      });
+    } else {
+      // 빵판을 거치지 않는 연결: 보드 핀 또는 첫 끝점에서 바로 잇기
+      const hub = n.ends.find(e => e.type === 'board') || mods[0];
+      n.ends.filter(e => e !== hub).forEach(e => {
+        const toEnd = e.type === 'board' ? { kind: 'board', pin: e.pin } : { kind: 'part', key: e.key, pin: e.pin };
+        const hubEnd = hub.type === 'board' ? { kind: 'board', pin: hub.pin } : { kind: 'part', key: hub.key, pin: hub.pin };
+        jumpers.push({ from: hubEnd, to: toEnd, net: n, direct: true });
+      });
+    }
   });
-  // 위·아래 레일을 둘 다 쓰면 오른쪽 끝에서 잇기
-  const railLinks = [];
-  ['rail-', 'rail+'].forEach((rk, i) => {
-    if (railUse[rk].top && railUse[rk].bot) railLinks.push({ x: colX(C - 1 - i), y1: railY[rk].top, y2: railY[rk].bot, color: railUse[rk].color });
+  // 위·아래 레일을 둘 다 쓰면 오른쪽 끝에서 이어 줌
+  ['-', '+'].forEach((sign, i) => {
+    if (railUse['top' + sign] && railUse['bot' + sign]) {
+      const n = netOrder.map(r => nets[r]).find(x => x.rail === sign);
+      jumpers.push({ from: railHole('top', sign, C - 1 - i), to: railHole('bot', sign, C - 1 - i), net: n, railLink: true });
+    }
   });
 
-  // 6) 그리기
+  return { C, nets, netOrder, placed, jumpers, onboard, partById };
+}
+
+// 구멍 이름 (틴커캐드와 같은 표기: 행 글자 + 줄 번호, 예: e12)
+function holeName(h) {
+  if (h.kind === 'hole') return ROWS[h.r] + (h.c + 1);
+  if (h.kind === 'rail') return `${h.side === 'top' ? 'a~e 쪽' : 'f~j 쪽'} ${h.sign === '+' ? '빨간 +' : '파란 -'} 레일 (${h.c + 1}번 줄 옆)`;
+  return '';
+}
+
+function pinLabel(partId, pin) {
+  if (/led/.test(partId)) return pin === '+' ? '+ 다리 (긴 다리)' : '- 다리 (짧은 다리)';
+  if (/light-dependent|resistor|thermistor/.test(partId)) return pin === '1' ? '한쪽 다리' : '다른 쪽 다리';
+  if (/pushbutton/.test(partId)) return pin === '1' ? '1번 다리' : '2번 다리';
+  if (/potentiometer/.test(partId)) return { '1': '왼쪽 다리', 'W': '가운데 다리', '2': '오른쪽 다리' }[pin] || pin;
+  if (/pn2222a|bc547/.test(partId)) return { E: 'E (이미터)', B: 'B (베이스)', C: 'C (컬렉터)' }[pin] || pin;
+  if (/1n4007/.test(partId)) return pin === 'A' ? 'A (줄 없는 쪽)' : 'K (은색 줄 쪽)';
+  return pin;
+}
+
+function partTopSVG(pp, colX, rowY) {
+  const id = pp.p.id;
+  const xs = pp.legs.map(L => colX(L.c));
+  const x1 = Math.min(...xs), x2 = Math.max(...xs), cx = (x1 + x2) / 2;
+  const cy = pp.rows.length === 2 ? (rowY(4) + rowY(5)) / 2 : rowY(pp.rows[0]);
+  let s = '';
+  // 다리 (구멍에 꽂힌 부분)
+  pp.legs.forEach(L => pp.rows.forEach(r => {
+    s += `<line x1="${colX(L.c)}" y1="${rowY(r)}" x2="${cx + (colX(L.c) - cx) * 0.55}" y2="${cy}" stroke="#9ca3af" stroke-width="2.2"/>`;
+  }));
+  if (/led/.test(id)) {
+    const c = /green/.test(id) ? '#22c55e' : /yellow/.test(id) ? '#facc15' : '#ef4444';
+    s += `<circle cx="${cx}" cy="${cy}" r="10" fill="${c}" stroke="rgba(0,0,0,.3)"/><circle cx="${cx - 3}" cy="${cy - 3}" r="3" fill="#fff" opacity=".6"/>`;
+    const plus = pp.legs.find(L => L.pin === '+');
+    s += `<text x="${colX(plus.c)}" y="${cy - 13}" font-size="10" font-weight="700" fill="#b91c1c" text-anchor="middle">+</text>`;
+  } else if (/220-ohm|10-kilohm-resistor/.test(id)) {
+    const bands = /220/.test(id) ? ['#dc2626', '#dc2626', '#7c2d12'] : ['#7c2d12', '#111827', '#ea580c'];
+    s += `<rect x="${cx - 18}" y="${cy - 6}" width="36" height="12" rx="6" fill="#e9d3a8" stroke="#b9a37a"/>`;
+    bands.forEach((b, i) => { s += `<rect x="${cx - 10 + i * 6}" y="${cy - 6}" width="3" height="12" fill="${b}"/>`; });
+    s += `<rect x="${cx + 10}" y="${cy - 6}" width="3" height="12" fill="#d4a017"/>`;
+  } else if (/pushbutton/.test(id)) {
+    s += `<rect x="${x1 - 9}" y="${rowY(4) - 9}" width="${x2 - x1 + 18}" height="${rowY(5) - rowY(4) + 18}" rx="4" fill="#4b5563" stroke="#1f2937"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#111827"/>`;
+    pp.legs.forEach(L => { s += `<text x="${colX(L.c)}" y="${rowY(4) - 12}" font-size="9" font-weight="700" fill="#374151" text-anchor="middle">${L.pin}</text>`; });
+  } else if (/potentiometer/.test(id)) {
+    s += `<rect x="${x1 - 8}" y="${cy - 26}" width="${x2 - x1 + 16}" height="22" rx="3" fill="#2563eb"/><circle cx="${cx}" cy="${cy - 15}" r="7" fill="#f8fafc"/>`;
+  } else if (/light-dependent/.test(id)) {
+    s += `<circle cx="${cx}" cy="${cy}" r="9" fill="#fde68a" stroke="#a16207"/><path d="M${cx - 6},${cy - 3} L${cx - 3},${cy + 3} L${cx},${cy - 3} L${cx + 3},${cy + 3} L${cx + 6},${cy - 3}" fill="none" stroke="#b91c1c" stroke-width="1.4"/>`;
+  } else if (/ntc/.test(id)) {
+    s += `<ellipse cx="${cx}" cy="${cy}" rx="7" ry="8" fill="#78350f"/>`;
+  } else if (/buzzer/.test(id)) {
+    s += `<circle cx="${cx}" cy="${cy}" r="14" fill="#111827"/><circle cx="${cx}" cy="${cy}" r="3" fill="#4b5563"/>`;
+  } else if (/pn2222a|bc547/.test(id)) {
+    s += `<path d="M${x1 - 6},${cy + 4} L${x1 - 6},${cy - 4} A${(x2 - x1) / 2 + 6},10 0 0 1 ${x2 + 6},${cy - 4} L${x2 + 6},${cy + 4} Z" fill="#1f2937"/>`;
+  } else if (/1n4007/.test(id)) {
+    s += `<rect x="${cx - 16}" y="${cy - 5}" width="32" height="10" rx="2" fill="#111827"/>`;
+    const k = pp.legs.find(L => L.pin === 'K');
+    s += `<rect x="${colX(k.c) > cx ? cx + 9 : cx - 12}" y="${cy - 5}" width="3" height="10" fill="#d1d5db"/>`;
+  } else if (/100-uf/.test(id)) {
+    s += `<circle cx="${cx}" cy="${cy}" r="10" fill="#1e3a8a"/>`;
+  }
+  const ly = pp.rows.length === 2 ? rowY(9) + 26 : (pp.rows[0] <= 4 ? cy - 17 : cy + 24);
+  s += `<text x="${cx}" y="${pp.rows.length === 2 ? rowY(4) - 24 : ly}" font-size="11" font-weight="700" fill="#0f766e" text-anchor="middle" paint-order="stroke" stroke="#f4f1e8" stroke-width="3.5">${escapeHtml(pp.p.key)}</text>`;
+  return s;
+}
+
+function buildSchematicSVG(d) {
+  const L = layoutBreadboard(d);
+  const { C, nets, netOrder, placed, jumpers } = L;
+  const boardOrder = (d.board && d.board.pins) || [];
+  const parts = d.parts || [];
+
+  const usedBoard = [];
+  jumpers.forEach(j => [j.from, j.to].forEach(e => { if (e.kind === 'board' && !usedBoard.includes(e.pin)) usedBoard.push(e.pin); }));
+  usedBoard.sort((a, b) => boardOrder.indexOf(a) - boardOrder.indexOf(b));
+  const offParts = parts.filter(p => !L.onboard(p.key));
+  const usedPins = {};
+  jumpers.forEach(j => [j.from, j.to].forEach(e => { if (e.kind === 'part') { usedPins[e.key] = usedPins[e.key] || []; if (!usedPins[e.key].includes(e.pin)) usedPins[e.key].push(e.pin); } }));
+
+  const TOP = 56, ROWH = 30, BX = 10, BW = 190, P = 18;
+  const boardH = 50 + usedBoard.length * ROWH + 12;
+  const pos = {};
+  usedBoard.forEach((pin, i) => { pos['B:' + pin] = { x: BX + BW, y: TOP + 50 + i * ROWH + ROWH / 2, dir: 1 }; });
+
+  const BBX = BX + BW + 70, BBY = TOP + 6;
+  const colX = c => BBX + 30 + c * P;
+  const BBW = C * P + 46;
+  const yNumTop = BBY + 14;
+  const yTopPlus = BBY + 32, yTopMinus = yTopPlus + P;
+  const rowY = i => yTopMinus + 2 * P + i * P + (i >= 5 ? P : 0);
+  const yBotMinus = rowY(9) + 2 * P, yBotPlus = yBotMinus + P;
+  const yNumBot = yBotPlus + 20;
+  const BBH = yNumBot + 10 - BBY;
+  const railY = (side, sign) => side === 'top' ? (sign === '+' ? yTopPlus : yTopMinus) : (sign === '+' ? yBotPlus : yBotMinus);
+  const ptOf = e => {
+    if (e.kind === 'hole') return { x: colX(e.c), y: rowY(e.r) };
+    if (e.kind === 'rail') return { x: colX(e.c), y: railY(e.side, e.sign) };
+    if (e.kind === 'board') return pos['B:' + e.pin];
+    return pos['P:' + e.key + '.' + e.pin];
+  };
+
+  const PX = BBX + BBW + 90, PW = 240, PROW = 28, PGAP = 18;
+  const cards = [];
+  let y = TOP;
+  offParts.forEach(p => {
+    const pins = (p.pins || []).filter(x => (usedPins[p.key] || []).includes(x));
+    if (!pins.length) return;
+    const headH = p.image ? 78 : 44;
+    const h = headH + pins.length * PROW + 10;
+    cards.push({ p, pins, y, h, headH });
+    pins.forEach((pin, i) => { pos['P:' + p.key + '.' + pin] = { x: PX, y: y + headH + i * PROW + PROW / 2, dir: -1 }; });
+    y += h + PGAP;
+  });
+  const W = cards.length ? PX + PW + 10 : BBX + BBW + 20;
+  const H = Math.max(TOP + boardH, BBY + BBH, y) + 20;
+
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="빵판 배선 그림" font-family="system-ui, sans-serif">`;
-  s += `<text x="${BX}" y="22" font-size="15" font-weight="700" fill="#1b2430">배선 그림</text>`;
-  s += `<text x="${BX}" y="40" font-size="11.5" fill="#6b7786">빵판의 같은 세로줄(a~e, f~j)끼리 이어져 있습니다. 빨간 레일(+)은 전원, 파란 레일(-)은 GND입니다. 선 색이 같으면 같은 연결입니다.</text>`;
+  s += `<text x="${BX}" y="22" font-size="15" font-weight="700" fill="#1b2430">배선 그림 (틴커캐드 빵판 기준)</text>`;
+  s += `<text x="${BX}" y="40" font-size="11.5" fill="#6b7786">같은 번호 줄의 a~e, f~j 구멍끼리 이어져 있습니다. 아래 "조립 순서"의 구멍 이름(예: e12)대로 꽂으면 됩니다.</text>`;
 
+  // 보드
   s += `<rect x="${BX}" y="${TOP}" width="${BW}" height="${boardH}" rx="12" fill="#0f766e"/>`;
   s += `<text x="${BX + 14}" y="${TOP + 30}" font-size="14" font-weight="700" fill="#ffffff">${escapeHtml(d.board && d.board.name || '보드')}</text>`;
   usedBoard.forEach(pin => {
-    const p = pinPos['B:' + pin];
+    const p = pos['B:' + pin];
     s += `<rect x="${BX + 12}" y="${p.y - 11}" width="${BW - 24}" height="22" rx="6" fill="#115e59"/>`;
     s += `<text x="${BX + BW - 18}" y="${p.y + 4.5}" font-size="13" font-weight="700" fill="#ffffff" text-anchor="end">${escapeHtml(pin)}</text>`;
   });
@@ -391,83 +528,74 @@ function buildSchematicSVG(d) {
   // 빵판
   s += `<rect x="${BBX}" y="${BBY}" width="${BBW}" height="${BBH}" rx="10" fill="#f4f1e8" stroke="#d6d0c0"/>`;
   s += `<rect x="${BBX + 8}" y="${rowY(4) + P / 2 + 3}" width="${BBW - 16}" height="${P - 6}" rx="3" fill="#e4dfd1"/>`;
-  [[yTopPlus, '#dc2626', '+'], [yTopMinus, '#2563eb', '-'], [yBotPlus, '#dc2626', '+'], [yBotMinus, '#2563eb', '-']].forEach(([ry, c, t]) => {
-    const ly = t === '+' ? ry - P / 2 - 1 : ry + P / 2 + 1;
-    s += `<line x1="${BBX + 20}" y1="${ly}" x2="${BBX + BBW - 12}" y2="${ly}" stroke="${c}" stroke-width="1.6"/>`;
-    s += `<text x="${BBX + 9}" y="${ry + 4}" font-size="11" font-weight="700" fill="${c}">${t}</text>`;
+  [['top', '+'], ['top', '-'], ['bot', '-'], ['bot', '+']].forEach(([side, sign]) => {
+    const ry = railY(side, sign), c = sign === '+' ? '#dc2626' : '#2563eb';
+    const ly = (side === 'top') === (sign === '+') ? ry - P / 2 : ry + P / 2;
+    s += `<line x1="${colX(0) - 6}" y1="${ly}" x2="${colX(C - 1) + 6}" y2="${ly}" stroke="${c}" stroke-width="1.6"/>`;
+    s += `<text x="${BBX + 10}" y="${ry + 4}" font-size="12" font-weight="700" fill="${c}">${sign}</text>`;
   });
-  'abcdefghij'.split('').forEach((ch, i) => { s += `<text x="${BBX + 9}" y="${rowY(i) + 3.5}" font-size="9" fill="#a39e8f">${ch}</text>`; });
-  netOrder.forEach(r => {
-    const n = nets[r];
-    if (n.place !== 'col' || !slot[n.col]) return;
-    const x = colX(n.col);
-    if (slot[n.col].up) s += `<rect x="${x - 6}" y="${rowY(0) - 6}" width="12" height="${rowY(4) - rowY(0) + 12}" rx="5" fill="${n.color}" opacity="0.16"/>`;
-    if (slot[n.col].dn) s += `<rect x="${x - 6}" y="${rowY(5) - 6}" width="12" height="${rowY(9) - rowY(5) + 12}" rx="5" fill="${n.color}" opacity="0.16"/>`;
-  });
+  ROWS.split('').forEach((ch, i) => { s += `<text x="${BBX + 12}" y="${rowY(i) + 3.5}" font-size="10" fill="#8a8473">${ch}</text>`; });
   for (let c = 0; c < C; c++) {
     const x = colX(c);
-    [yTopPlus, yTopMinus, yBotPlus, yBotMinus].forEach(ry => { if (c % 6 !== 5) s += `<rect x="${x - 2.5}" y="${ry - 2.5}" width="5" height="5" rx="1" fill="#bdb6a4"/>`; });
-    for (let i = 0; i < 10; i++) s += `<rect x="${x - 2.5}" y="${rowY(i) - 2.5}" width="5" height="5" rx="1" fill="#bdb6a4"/>`;
+    if (c === 0 || (c + 1) % 5 === 0) {
+      s += `<text x="${x}" y="${yNumTop}" font-size="9.5" fill="#8a8473" text-anchor="middle">${c + 1}</text>`;
+      s += `<text x="${x}" y="${yNumBot}" font-size="9.5" fill="#8a8473" text-anchor="middle">${c + 1}</text>`;
+    }
+    [yTopPlus, yTopMinus, yBotMinus, yBotPlus].forEach(ry => { s += `<rect x="${x - 2.6}" y="${ry - 2.6}" width="5.2" height="5.2" rx="1" fill="#bdb6a4"/>`; });
+    for (let i = 0; i < 10; i++) s += `<rect x="${x - 2.6}" y="${rowY(i) - 2.6}" width="5.2" height="5.2" rx="1" fill="#bdb6a4"/>`;
   }
-  // 가운데 홈을 건너는 점퍼 (같은 세로줄의 위·아래를 모두 쓰는 경우)
+  // 쓰는 노드를 옅게 칠해 이어진 범위를 보여 줌
   netOrder.forEach(r => {
     const n = nets[r];
-    if (n.place === 'col' && slot[n.col] && slot[n.col].up && slot[n.col].dn) {
-      const x = colX(n.col);
-      s += `<line x1="${x}" y1="${rowY(4)}" x2="${x}" y2="${rowY(5)}" stroke="${n.color}" stroke-width="3.2" stroke-linecap="round"/>`;
+    (n.nodes || []).forEach(nd => {
+      const y1 = nd.h === 'up' ? rowY(0) : rowY(5), y2 = nd.h === 'up' ? rowY(4) : rowY(9);
+      s += `<rect x="${colX(nd.c) - 7}" y="${y1 - 7}" width="14" height="${y2 - y1 + 14}" rx="6" fill="${n.color}" opacity="0.14"/>`;
+    });
+  });
+
+  // 빵판 안 짧은 점퍼 (레일 연결, 노드 연결)
+  const wirePath = (a, b, j) => {
+    if (j.inner || j.railLink) {
+      if (a.x === b.x) {
+        const bend = j.railLink ? 26 : 0;
+        return bend ? `M${a.x},${a.y} C${a.x + bend},${a.y} ${b.x + bend},${b.y} ${b.x},${b.y}` : `M${a.x},${a.y} L${b.x},${b.y}`;
+      }
+      const lift = Math.min(a.y, b.y) - 14;
+      return `M${a.x},${a.y} C${a.x},${lift} ${b.x},${lift} ${b.x},${b.y}`;
     }
-  });
-  railLinks.forEach(l => {
-    s += `<path d="M${l.x},${l.y1} C${l.x + 30},${l.y1} ${l.x + 30},${l.y2} ${l.x},${l.y2}" fill="none" stroke="${l.color}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<circle cx="${l.x}" cy="${l.y1}" r="4.5" fill="${l.color}" stroke="#fff" stroke-width="1.5"/><circle cx="${l.x}" cy="${l.y2}" r="4.5" fill="${l.color}" stroke="#fff" stroke-width="1.5"/>`;
-  });
-
-  // 부품 다리와 몸체
-  legs.forEach(l => {
-    s += `<path d="M${l.x1},${l.y1} L${l.x1},${(l.y1 + l.y2) / 2} L${l.x2},${(l.y1 + l.y2) / 2} L${l.x2},${l.y2}" fill="none" stroke="#9ca3af" stroke-width="2.2" stroke-linejoin="round"/>`;
-    s += `<circle cx="${l.x2}" cy="${l.y2}" r="3.6" fill="#6b7280" stroke="#fff" stroke-width="1.2"/>`;
-  });
-  bodies.forEach(b => {
-    s += partIconSVG(b.p, b.cx, b.cy, b.half === 'down');
-  });
-  legs.filter(l => /^[+\-]$|^[EBCKAW]$/.test(l.label)).forEach(l => {
-    s += `<text x="${l.x2 + 6}" y="${l.y2 - 5}" font-size="9" font-weight="700" fill="#374151" paint-order="stroke" stroke="#f4f1e8" stroke-width="2.5">${escapeHtml(l.label)}</text>`;
-  });
-
-  // 점퍼선
-  jumpers.forEach(j => {
-    const f = j.from;
-    const lowerHalf = j.y > rowY(4) + P / 2;
-    const cy = lowerHalf ? j.y + 46 : j.y - 46;
-    const path = `M${f.x},${f.y} C${f.x + f.dir * 80},${f.y} ${j.x},${cy} ${j.x},${j.y}`;
-    s += `<path d="${path}" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>`;
-    s += `<path d="${path}" fill="none" stroke="${j.color}" stroke-width="2.8" stroke-linecap="round"/>`;
-    s += `<circle cx="${j.x}" cy="${j.y}" r="4.5" fill="${j.color}" stroke="#ffffff" stroke-width="1.5"/>`;
-  });
-  // 부품 이름표는 점퍼선 위에 보이도록 나중에 그림
-  bodies.forEach(b => {
-    const ly = b.half === 'up' ? b.cy - 16 : b.cy + 25;
-    s += `<text x="${b.cx}" y="${ly}" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle" paint-order="stroke" stroke="#f4f1e8" stroke-width="3.5">${escapeHtml(b.p.key)}</text>`;
-  });
-  // 모듈끼리 바로 잇는 선
-  netOrder.filter(r => nets[r].place === 'direct').forEach((r, i) => {
-    const [e1, e2] = nets[r].ends;
-    const a = pinPos[idOf(e1)], b = pinPos[idOf(e2)];
-    if (!a || !b) return;
-    const lx = PX - 28 - (i % 5) * 12;
-    const path = `M${a.x},${a.y} C${lx},${a.y} ${lx},${b.y} ${b.x},${b.y}`;
-    s += `<path d="${path}" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>`;
-    s += `<path d="${path}" fill="none" stroke="${nets[r].color}" stroke-width="2.8" stroke-linecap="round"/>`;
-  });
-  usedBoard.forEach(pin => { const p = pinPos['B:' + pin]; s += `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>`; });
+    if (j.direct) {
+      const lx = Math.min(a.x, b.x) === a.x && a.x < PX ? a.x + 120 : PX - 30;
+      return `M${a.x},${a.y} C${a.x + (a.dir || -1) * 90},${a.y} ${b.x + (b.dir || -1) * 90},${b.y} ${b.x},${b.y}`;
+    }
+    const f = a.dir ? a : b, h = a.dir ? b : a;
+    const lower = h.y > rowY(4) + P / 2;
+    const cy = lower ? h.y + 50 : h.y - 50;
+    return `M${f.x},${f.y} C${f.x + f.dir * 90},${f.y} ${h.x},${cy} ${h.x},${h.y}`;
+  };
+  const drawJumper = j => {
+    const a = ptOf(j.from), b = ptOf(j.to);
+    if (!a || !b) return '';
+    const d = wirePath(a, b, j);
+    let out = `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.9"/>`;
+    out += `<path d="${d}" fill="none" stroke="${j.net ? j.net.color : '#64748b'}" stroke-width="3" stroke-linecap="round"/>`;
+    [j.from, j.to].forEach(e => {
+      if (e.kind === 'hole' || e.kind === 'rail') { const p = ptOf(e); out += `<circle cx="${p.x}" cy="${p.y}" r="4.6" fill="${j.net ? j.net.color : '#64748b'}" stroke="#fff" stroke-width="1.5"/>`; }
+    });
+    return out;
+  };
+  jumpers.filter(j => j.inner || j.railLink).forEach(j => { s += drawJumper(j); });
+  // 부품
+  placed.forEach(pp => { s += partTopSVG(pp, colX, rowY); });
+  // 보드·모듈에서 오는 점퍼
+  jumpers.filter(j => !j.inner && !j.railLink).forEach(j => { s += drawJumper(j); });
+  usedBoard.forEach(pin => { const p = pos['B:' + pin]; s += `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>`; });
 
   // 모듈 카드
-  partBoxes.forEach(({ p, pins, y, h, headH }) => {
+  cards.forEach(({ p, pins, y, h, headH }) => {
     s += `<rect x="${PX}" y="${y}" width="${PW}" height="${h}" rx="12" fill="#ffffff" stroke="#cfd7e2"/>`;
     s += `<text x="${PX + 14}" y="${y + 22}" font-size="14" font-weight="700" fill="#0f766e">${escapeHtml(p.key)}</text>`;
     const t = p.title || p.id;
-    const title = t.length > 22 ? t.slice(0, 21) + '…' : t;
-    s += `<text x="${PX + 14}" y="${y + 38}" font-size="11.5" fill="#6b7786">${escapeHtml(title)}</text>`;
+    s += `<text x="${PX + 14}" y="${y + 38}" font-size="11.5" fill="#6b7786">${escapeHtml(t.length > 22 ? t.slice(0, 21) + '…' : t)}</text>`;
     if (p.image) s += `<image href="${escapeHtml(p.image)}" x="${PX + PW - 92}" y="${y + 6}" width="84" height="66" preserveAspectRatio="xMidYMid meet"/>`;
     pins.forEach((pin, i) => {
       const py = y + headH + i * PROW + PROW / 2;
@@ -475,66 +603,38 @@ function buildSchematicSVG(d) {
       s += `<circle cx="${PX}" cy="${py}" r="5.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>`;
     });
   });
-
-  // 빵판에 꽂은 부품 이름표
-  if (placed.length) {
-    let ly = BBY + BBH + 22;
-    s += `<text x="${BBX}" y="${ly}" font-size="12" font-weight="700" fill="#1b2430">빵판에 꽂는 부품</text>`;
-    placed.forEach(({ p }, i) => {
-      s += `<text x="${BBX}" y="${ly + 18 + i * 16}" font-size="11.5" fill="#475569">${escapeHtml(p.key)} : ${escapeHtml(p.title || p.id)}</text>`;
-    });
-  }
   s += '</svg>';
   return s;
 }
 
-
-// 연결 목록: 배선 그림을 글로 풀어 씁니다 (틴커캐드나 실제 빵판에서 하나씩 따라 하기 좋게)
-function pinLabel(partId, pin) {
-  if (/led/.test(partId)) return pin === '+' ? '+ 다리 (긴 다리)' : '- 다리 (짧은 다리)';
-  if (/resistor|thermistor/.test(partId) && !/light/.test(partId)) return pin === '1' ? '한쪽 다리' : '다른 쪽 다리';
-  if (/light-dependent/.test(partId)) return pin === '1' ? '한쪽 다리' : '다른 쪽 다리';
-  if (/pushbutton/.test(partId)) return pin === '1' ? '한쪽 다리' : '대각선 반대쪽 다리';
-  if (/potentiometer/.test(partId)) return { '1': '왼쪽 다리', 'W': '가운데 다리', '2': '오른쪽 다리' }[pin] || pin;
-  if (/pn2222a|bc547/.test(partId)) return { E: 'E (이미터)', B: 'B (베이스)', C: 'C (컬렉터)' }[pin] || pin;
-  if (/1n4007/.test(partId)) return pin === 'A' ? 'A (줄 없는 쪽)' : 'K (은색 줄 쪽)';
-  if (/buzzer|capacitor|battery|motor/.test(partId)) return pin === '+' ? '+' : pin === '-' ? '-' : pin;
-  return pin;
-}
-
-function connectionListView(d) {
-  const wires = d.wires || [];
-  const parts = {};
-  (d.parts || []).forEach(p => { parts[p.key] = p; });
-  const idOf = e => e.type === 'board' ? 'B:' + e.pin : 'P:' + e.key + '.' + e.pin;
-  const parent = {};
-  const find = x => { parent[x] = parent[x] || x; return parent[x] === x ? x : (parent[x] = find(parent[x])); };
-  wires.forEach(w => { parent[find(idOf(w.a))] = find(idOf(w.b)); });
-  const groups = {}, order = [];
-  wires.forEach(w => [w.a, w.b].forEach(e => {
-    const r = find(idOf(e));
-    if (!groups[r]) { groups[r] = []; order.push(r); }
-    if (!groups[r].some(x => idOf(x) === idOf(e))) groups[r].push(e);
-  }));
+// 조립 순서: 틴커캐드나 실제 빵판에서 그대로 따라 할 수 있게 구멍 이름으로 적습니다
+function assemblyView(d) {
+  const L = layoutBreadboard(d);
   const boardName = (d.board && d.board.name || '보드').split(' (')[0];
-  const label = e => {
-    if (e.type === 'board') return `${boardName} ${e.pin}`;
-    const p = parts[e.key] || {};
-    return `${e.key} ${pinLabel(p.id || '', e.pin)}`;
+  const endName = e => {
+    if (e.kind === 'board') return `${boardName} ${e.pin}`;
+    if (e.kind === 'part') return `${e.key} ${e.pin}`;
+    return holeName(e);
   };
-  const rank = g => g.some(e => e.type === 'board' && e.pin === 'GND') ? 2 : g.some(e => e.type === 'board' && /^(5V|3V3|VIN|VBUS|VSYS)$/.test(e.pin)) ? 1 : 0;
-  order.sort((a, b) => rank(groups[a]) - rank(groups[b]));
-  const items = order.map(r => {
-    const g = groups[r].slice().sort((a, b) => (a.type === 'board' ? 0 : 1) - (b.type === 'board' ? 0 : 1));
-    return el('li', { text: g.map(label).join('  ↔  ') });
+  const steps = [];
+  L.placed.forEach(pp => {
+    const title = pp.p.title || pp.p.id;
+    if (pp.rows.length === 2) {
+      steps.push(`${pp.p.key} (${title})를 가운데 홈을 가로질러 꽂기: ` +
+        pp.legs.map(Lg => `${pinLabel(pp.p.id, Lg.pin)} ${ROWS[4]}${Lg.c + 1}·${ROWS[5]}${Lg.c + 1}`).join(', '));
+    } else {
+      steps.push(`${pp.p.key} (${title}) 꽂기: ` + pp.legs.map(Lg => `${pinLabel(pp.p.id, Lg.pin)} → ${ROWS[pp.rows[0]]}${Lg.c + 1}`).join(', '));
+    }
   });
-  const kids = [el('div', { class: 'section-title', text: '연결 목록 (한 줄 = 서로 이어지는 것들)' }), el('ol', { class: 'conn-list' }, items)];
-  if ((d.parts || []).some(p => /pushbutton/.test(p.id))) {
-    kids.push(el('p', { class: 'muted', text: '버튼은 빵판 가운데 홈을 가로질러 꽂고, 대각선으로 마주 보는 두 다리를 쓰면 누를 때만 이어집니다.' }));
-  }
-  if ((d.parts || []).some(p => /led/.test(p.id))) {
-    kids.push(el('p', { class: 'muted', text: 'LED는 긴 다리가 +, 짧은 다리가 -입니다. 틴커캐드에서는 구부러진 다리가 + (애노드)입니다.' }));
-  }
+  L.jumpers.filter(j => j.inner || j.railLink).forEach(j => steps.push(`점퍼선: ${holeName(j.from)} ↔ ${holeName(j.to)}`));
+  L.jumpers.filter(j => !j.inner && !j.railLink).forEach(j => steps.push(`점퍼선: ${endName(j.from)} ↔ ${endName(j.to)}`));
+  const kids = [
+    el('div', { class: 'section-title', text: '조립 순서 (틴커캐드 Breadboard Small 기준 구멍 이름)' }),
+    el('ol', { class: 'conn-list' }, steps.map(t => el('li', { text: t })))
+  ];
+  if (L.placed.some(pp => /pushbutton/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '버튼은 1번 다리 두 개(1a, 1b)가 서로 이어져 있고, 누르면 1번과 2번이 이어집니다. 틴커캐드에서도 같습니다.' }));
+  if (L.placed.some(pp => /led/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: 'LED는 + 다리(애노드, 틴커캐드에서 구부러진 다리)와 - 다리(캐소드) 방향을 꼭 맞춰 주세요.' }));
+  if (L.placed.some(pp => /220-ohm|10-kilohm-resistor/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '저항은 방향이 없습니다. 다리 사이가 4칸이 되게 꽂았습니다.' }));
   return el('div', { class: 'conn-box' }, kids);
 }
 
@@ -789,7 +889,7 @@ function answerView(answer) {
     const box = el('div', { class: 'diagram' });
     box.innerHTML = d.kind === 'schematic' ? buildSchematicSVG(d) : buildCatalogSVG(d);
     parts.push(box);
-    if (d.kind === 'schematic') parts.push(connectionListView(d));
+    if (d.kind === 'schematic') parts.push(assemblyView(d));
     if (d.skipped) parts.push(el('p', { class: 'muted', text: `그림으로 옮기지 못한 연결 ${d.skipped}개는 설명 글을 따라 주세요.` }));
   }
 
