@@ -245,12 +245,14 @@ function layoutBreadboard(d) {
     for (let c0 = 1; c0 < 60; c0++) {
       for (const mirror of [false, true]) {
         for (const h of fp.straddle ? ['both'] : ['up', 'dn']) {
-          const legs = fp.legs.map(([pin, dc]) => ({ pin, c: c0 + (mirror ? width - dc : dc), net: legNet(p, pin) }));
+          const legs = fp.legs.map(([pin, dc], i) => ({ pin, c: c0 + (mirror ? width - dc : dc), net: legNet(p, pin), diag: h === 'both' ? (i === 0 ? 'up' : 'dn') : null }));
           const halves = h === 'both' ? ['up', 'dn'] : [h];
+          const legHalves = L => L.diag ? [L.diag] : halves;
           let ok = true, score = 0;
           for (const L of legs) {
             for (const hh of halves) {
               const owner = nodeOwner[nodeKey(L.c, hh)];
+              if (L.diag && hh !== L.diag) { if (owner) ok = false; continue; }
               if (owner && owner !== L.net.id) ok = false;
               if (owner === L.net.id) score += 10;
               else if (L.net.nodes.length && !L.net.nc) score -= 6;
@@ -293,6 +295,8 @@ function layoutBreadboard(d) {
       best.rows.forEach(r => holeUsed.add(L.c + ':' + r));
       halves.forEach(hh => {
         const k = nodeKey(L.c, hh);
+        // 버튼의 대각선이 아닌 다리 쪽 노드는 비워 둠 (다른 연결이 쓰지 못하게)
+        if (L.diag && hh !== L.diag) { nodeOwner[k] = 'NC:' + p.key + '.' + L.pin + hh; return; }
         if (!nodeOwner[k]) {
           // 이 연결이 이미 다른 노드에 있으면 점퍼로 이어 줌
           if (L.net.nodes.length && !L.net.nc && !L.net.rail) {
@@ -611,30 +615,43 @@ function buildSchematicSVG(d) {
 function assemblyView(d) {
   const L = layoutBreadboard(d);
   const boardName = (d.board && d.board.name || '보드').split(' (')[0];
-  const endName = e => {
-    if (e.kind === 'board') return `${boardName} ${e.pin}`;
-    if (e.kind === 'part') return `${e.key} ${e.pin}`;
-    return holeName(e);
-  };
   const steps = [];
+  const seenCol = {}; // 줄 번호(노드) → 먼저 꽂은 다리 설명
+  const legText = (pp, Lg, r) => {
+    const name = `${ROWS[r]}${Lg.c + 1}`;
+    const k = Lg.c + ':' + (r <= 4 ? 'up' : 'dn');
+    const ref = seenCol[k];
+    if (!ref) seenCol[k] = `${pp.p.key} ${pinLabel(pp.p.id, Lg.pin)}`;
+    return ref ? `${name} (${ref}와 같은 ${Lg.c + 1}번 줄)` : name;
+  };
   L.placed.forEach(pp => {
     const title = pp.p.title || pp.p.id;
     if (pp.rows.length === 2) {
-      steps.push(`${pp.p.key} (${title})를 가운데 홈을 가로질러 꽂기: ` +
-        pp.legs.map(Lg => `${pinLabel(pp.p.id, Lg.pin)} ${ROWS[4]}${Lg.c + 1}·${ROWS[5]}${Lg.c + 1}`).join(', '));
+      const [a, b] = pp.legs;
+      steps.push(`${pp.p.key} (${title})를 가운데 홈을 가로질러 ${ROWS[4]}${a.c + 1}, ${ROWS[4]}${b.c + 1}, ${ROWS[5]}${a.c + 1}, ${ROWS[5]}${b.c + 1}에 꽂기. ` +
+        `연결에는 대각선으로 마주 보는 두 다리만 씁니다: ${legText(pp, a, 4)} 쪽과 ${legText(pp, b, 5)} 쪽`);
     } else {
-      steps.push(`${pp.p.key} (${title}) 꽂기: ` + pp.legs.map(Lg => `${pinLabel(pp.p.id, Lg.pin)} → ${ROWS[pp.rows[0]]}${Lg.c + 1}`).join(', '));
+      steps.push(`${pp.p.key} (${title}) 꽂기: ` + pp.legs.map(Lg => `${pinLabel(pp.p.id, Lg.pin)} → ${legText(pp, Lg, pp.rows[0])}`).join(', '));
     }
   });
-  L.jumpers.filter(j => j.inner || j.railLink).forEach(j => steps.push(`점퍼선: ${holeName(j.from)} ↔ ${holeName(j.to)}`));
+  const endName = e => {
+    if (e.kind === 'board') return `${boardName} ${e.pin}`;
+    if (e.kind === 'part') return `${e.key} ${e.pin}`;
+    if (e.kind === 'hole') {
+      const ref = seenCol[e.c + ':' + (e.r <= 4 ? 'up' : 'dn')];
+      return ref ? `${holeName(e)} (${ref}와 같은 ${e.c + 1}번 줄)` : holeName(e);
+    }
+    return holeName(e);
+  };
+  L.jumpers.filter(j => j.inner || j.railLink).forEach(j => steps.push(`점퍼선: ${endName(j.from)} ↔ ${endName(j.to)}`));
   L.jumpers.filter(j => !j.inner && !j.railLink).forEach(j => steps.push(`점퍼선: ${endName(j.from)} ↔ ${endName(j.to)}`));
   const kids = [
     el('div', { class: 'section-title', text: '조립 순서 (틴커캐드 Breadboard Small 기준 구멍 이름)' }),
     el('ol', { class: 'conn-list' }, steps.map(t => el('li', { text: t })))
   ];
-  if (L.placed.some(pp => /pushbutton/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '버튼은 1번 다리 두 개(1a, 1b)가 서로 이어져 있고, 누르면 1번과 2번이 이어집니다. 틴커캐드에서도 같습니다.' }));
+  if (L.placed.some(pp => /pushbutton/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '버튼은 대각선으로 마주 보는 두 다리를 쓰면 버튼을 돌려 꽂아도 누를 때만 이어집니다. 같은 쪽 두 다리를 쓰면 항상 이어지거나 전혀 안 이어질 수 있습니다.' }));
   if (L.placed.some(pp => /led/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: 'LED는 + 다리(애노드, 틴커캐드에서 구부러진 다리)와 - 다리(캐소드) 방향을 꼭 맞춰 주세요.' }));
-  if (L.placed.some(pp => /220-ohm|10-kilohm-resistor/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '저항은 방향이 없습니다. 다리 사이가 4칸이 되게 꽂았습니다.' }));
+  if (L.placed.some(pp => /220-ohm|10-kilohm-resistor/.test(pp.p.id))) kids.push(el('p', { class: 'muted', text: '저항은 방향이 없습니다. 다리 간격이 그림과 달라도 괜찮습니다. 괄호 안의 "같은 줄" 설명대로, 이어져야 하는 다리끼리 같은 번호 줄에 오게만 꽂으면 됩니다.' }));
   return el('div', { class: 'conn-box' }, kids);
 }
 
