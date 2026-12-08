@@ -165,12 +165,13 @@ function buildWiringSVG(diagram, boardTitle) {
   const partNames = (diagram.parts || []).map(p => p.name).join(', ');
 
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="배선 예시 그림">`;
+  s += `<defs><linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a5c"/><stop offset="1" stop-color="#0f5a43"/></linearGradient></defs>`;
   s += `<text x="16" y="28" font-size="14" font-weight="700" fill="#1b2430">배선 예시 (빵판 스타일)</text>`;
   s += `<text x="16" y="48" font-size="12" fill="#6b7786">${escapeHtml(boardTitle || '')}</text>`;
 
   // 보드 상자
-  s += `<rect x="16" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="#e6f4f2" stroke="#0f766e" stroke-width="1.5"/>`;
-  s += `<text x="106" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#0f766e">보드</text>`;
+  s += `<rect x="16" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="url(#pcb)" stroke="#0b3f30" stroke-width="1.5"/>`;
+  s += `<text x="106" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#d1fae5">보드</text>`;
 
   // 빵판 (가운데)
   s += `<rect x="236" y="${top - 30}" width="168" height="${bottom - top + 44}" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>`;
@@ -190,8 +191,8 @@ function buildWiringSVG(diagram, boardTitle) {
   // 핀 라벨과 점
   leftPins.forEach((pin, i) => {
     const y = top + i * rowH;
-    s += `<circle cx="196" cy="${y}" r="4" fill="#0f766e"/>`;
-    s += `<text x="186" y="${y + 4}" font-size="12" text-anchor="end" fill="#1b2430">${escapeHtml(pin)}</text>`;
+    s += `<circle cx="196" cy="${y}" r="4" fill="#facc15" stroke="#854d0e" stroke-width="1"/>`;
+    s += `<text x="186" y="${y + 4}" font-size="12" font-weight="700" text-anchor="end" fill="#1b2430">${escapeHtml(pin)}</text>`;
   });
   rightPins.forEach((pin, j) => {
     const y = top + j * rowH;
