@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "site/api/ask.py": {
+      "maxDuration": 60
+    }
+  }
+}

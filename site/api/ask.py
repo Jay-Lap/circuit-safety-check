@@ -90,6 +90,7 @@ def call_solar(api_key, messages):
     payload = {
         'model': model,
         'temperature': 0.2,
+        'max_tokens': 1800,
         'messages': messages,
     }
     req = urllib.request.Request(
@@ -98,7 +99,7 @@ def call_solar(api_key, messages):
         headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'},
         method='POST',
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=50) as resp:
         return json.loads(resp.read().decode('utf-8'))
 
 
@@ -126,7 +127,7 @@ def describe_image(api_key, data_url):
         headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'},
         method='POST',
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=50) as resp:
         data = json.loads(resp.read().decode('utf-8'))
     return data['choices'][0]['message']['content'].strip()[:3000]
 

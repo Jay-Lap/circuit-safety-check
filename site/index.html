@@ -367,12 +367,12 @@ async function sendMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ boardId: state.boardId, question, history, image: image ? image.dataUrl : null })
     });
-    const data = await res.json().catch(() => ({}));
-    if (!(res.ok && data.answer)) throw new Error(data.error || 'AI 응답을 받지 못했습니다.');
+    const data = await res.json().catch(() => ({ error: `서버 응답 오류 (${res.status})` }));
+    if (!(res.ok && data.answer)) throw new Error(data.error || `AI 응답을 받지 못했습니다 (${res.status}).`);
     const answer = normalizeAnswer(data);
     state.messages.push({ role: 'assistant', content: answer.text, answer });
   } catch (err) {
-    state.messages.push({ role: 'assistant', content: 'AI 답변을 가져오지 못했습니다. 잠시 후 다시 질문해 주세요.' });
+    state.messages.push({ role: 'assistant', content: `AI 답변을 가져오지 못했습니다. ${err.message || ''}`.trim() });
   } finally {
     state.busy = false;
     render();
