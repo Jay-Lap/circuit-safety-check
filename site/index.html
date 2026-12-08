@@ -147,174 +147,46 @@ function normalizeAnswer(data) {
   return { text: a.text || '', code: a.code || '', diagram: a.diagram || null, boardName: a.boardName || '' };
 }
 
-// 빵판 스타일 배선 그림 (보드 핀 → 빵판 → 부품 핀). 연결 관계를 보여 주는 그림입니다.
-function wireColor(name, index) {
-  if (/gnd/i.test(name)) return '#334155';
-  if (/5v|3v3|3\.3v|vcc|vin/i.test(name)) return '#b91c1c';
-  return ['#0f766e', '#2563eb', '#ca8a04', '#7c3aed', '#db2777'][index % 5];
-}
-
-function buildWiringSVG(diagram, boardTitle) {
-  const wires = diagram.wires || [];
-  if (!wires.length) return '';
-  const uniq = arr => arr.filter((v, i) => arr.indexOf(v) === i);
-  const leftPins = uniq(wires.map(w => w.from));
-  const rightPins = uniq(wires.map(w => w.to));
-  const rows = Math.max(leftPins.length, rightPins.length);
-  const rowH = 38, top = 84;
-  const bottom = top + rows * rowH - 14;
-  const H = bottom + 50, W = 640;
-  const partNames = (diagram.parts || []).map(p => p.name).join(', ');
+// 배선 그림: 카탈로그의 보드·부품 사진 위에 핀 좌표로 선을 그립니다 (사진 기준 좌표)
+function buildCatalogSVG(d) {
+  const board = d.board;
+  const parts = d.parts || [];
+  const PART_W = 180, GAP = 60, TOP = 40, PART_GAP = 22;
+  const scaled = parts.map(p => ({ ...p, s: PART_W / p.width }));
+  const partsH = scaled.reduce((sum, p) => sum + p.height * p.s, 0) + PART_GAP * Math.max(0, scaled.length - 1);
+  const W = board.width + GAP + PART_W + 20;
+  const H = Math.max(board.height, partsH) + TOP + 40;
 
   let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="배선 예시 그림">`;
-  s += `<defs><linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a5c"/><stop offset="1" stop-color="#0f5a43"/></linearGradient></defs>`;
-  s += `<text x="16" y="28" font-size="14" font-weight="700" fill="#1b2430">배선 예시 (빵판 스타일)</text>`;
-  s += `<text x="16" y="48" font-size="12" fill="#6b7786">${escapeHtml(boardTitle || '')}</text>`;
+  s += `<text x="0" y="22" font-size="14" font-weight="700" fill="#1b2430">배선 예시</text>`;
+  s += `<image href="${escapeHtml(board.image)}" x="0" y="${TOP}" width="${board.width}" height="${board.height}"/>`;
 
-  // 보드 상자
-  s += `<rect x="16" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="url(#pcb)" stroke="#0b3f30" stroke-width="1.5"/>`;
-  s += `<text x="106" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#d1fae5">보드</text>`;
-
-  // 빵판 (가운데)
-  s += `<rect x="236" y="${top - 30}" width="168" height="${bottom - top + 44}" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>`;
-  s += `<line x1="236" y1="${(top + bottom) / 2}" x2="404" y2="${(top + bottom) / 2}" stroke="#e2e8f0" stroke-width="1"/>`;
-  for (let r = 0; r * 16 + top - 18 < bottom + 16; r++) {
-    for (let c = 0; c < 8; c++) {
-      s += `<circle cx="${252 + c * 20}" cy="${top - 18 + r * 16}" r="2.2" fill="#cbd5e1"/>`;
-    }
-  }
-  s += `<text x="320" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#64748b">빵판</text>`;
-
-  // 부품 상자
-  s += `<rect x="444" y="${top - 30}" width="180" height="${bottom - top + 44}" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="1.5"/>`;
-  s += `<text x="534" y="${top - 12}" font-size="12" font-weight="700" text-anchor="middle" fill="#b45309">부품</text>`;
-  if (partNames) s += `<text x="454" y="${bottom + 4}" font-size="11" fill="#7c2d12">${escapeHtml(partNames.slice(0, 40))}</text>`;
-
-  // 핀 라벨과 점
-  leftPins.forEach((pin, i) => {
-    const y = top + i * rowH;
-    s += `<circle cx="196" cy="${y}" r="4" fill="#facc15" stroke="#854d0e" stroke-width="1"/>`;
-    s += `<text x="186" y="${y + 4}" font-size="12" font-weight="700" text-anchor="end" fill="#1b2430">${escapeHtml(pin)}</text>`;
-  });
-  rightPins.forEach((pin, j) => {
-    const y = top + j * rowH;
-    s += `<circle cx="444" cy="${y}" r="4" fill="#b45309"/>`;
-    s += `<text x="454" y="${y + 4}" font-size="12" fill="#1b2430">${escapeHtml(pin)}</text>`;
+  // 부품 사진을 오른쪽에 세로로 배치
+  const partPos = {};
+  let y = TOP;
+  scaled.forEach(p => {
+    partPos[p.key] = { x: board.width + GAP, y, s: p.s };
+    s += `<image href="${escapeHtml(p.image)}" x="${board.width + GAP}" y="${y}" width="${PART_W}" height="${p.height * p.s}"/>`;
+    y += p.height * p.s + PART_GAP;
   });
 
-  // 배선
-  wires.forEach((w, k) => {
-    const y1 = top + leftPins.indexOf(w.from) * rowH;
-    const y2 = top + rightPins.indexOf(w.to) * rowH;
-    const color = wireColor(w.from, k);
-    s += `<path d="M196 ${y1} C 320 ${y1}, 320 ${y2}, 444 ${y2}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`;
+  const palette = ['#0f766e', '#2563eb', '#ca8a04', '#7c3aed', '#db2777', '#15803d'];
+  (d.wires || []).forEach((w, k) => {
+    const color = palette[k % palette.length];
+    const bx = w.from.x, by = w.from.y + TOP;
+    const pp = partPos[w.to.key];
+    const px = pp.x + w.to.contact.x * pp.s, py = pp.y + w.to.contact.y * pp.s;
+    const mid = (bx + px) / 2;
+    s += `<path d="M${bx} ${by} C ${mid} ${by}, ${mid} ${py}, ${px} ${py}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`;
+    s += `<circle cx="${bx}" cy="${by}" r="5" fill="#facc15" stroke="#854d0e" stroke-width="1.2"/>`;
+    s += `<text x="${bx - 8}" y="${by - 9}" font-size="13" font-weight="700" text-anchor="end" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke">${escapeHtml(w.from.name)}</text>`;
+    s += `<circle cx="${px}" cy="${py}" r="5" fill="${color}"/>`;
+    s += `<text x="${px + 8}" y="${py + 4}" font-size="13" font-weight="700" fill="#111827" stroke="#fff" stroke-width="3" paint-order="stroke">${escapeHtml(w.to.contact.id)}</text>`;
   });
 
-  s += `<text x="16" y="${H - 14}" font-size="11" fill="#6b7786">연결 관계를 보여 주는 그림입니다. 실제 핀 위치와 부품 방향은 데이터시트로 확인하세요.</text>`;
+  s += `<text x="0" y="${H - 12}" font-size="11" fill="#6b7786">연결 관계를 보여 주는 그림입니다. 실제 핀 위치와 부품 방향은 데이터시트로 확인하세요.</text>`;
   s += `</svg>`;
   return s;
-}
-
-// ===== 대화 목록 저장 (브라우저 localStorage, 같은 기기·브라우저에만 남음) =====
-const CHATS_KEY = 'cst-chats-v2';
-const OLD_CHAT_KEY = 'cst-chat-v1';
-const MAX_CHATS = 30;
-
-function chatTitle(messages) {
-  const first = messages.find(m => m.role === 'user');
-  return first ? first.content.slice(0, 28) : '새 대화';
-}
-
-function persistChats() {
-  try {
-    localStorage.setItem(CHATS_KEY, JSON.stringify(state.chats));
-  } catch (e) { /* 저장소를 쓸 수 없으면 목록만 이번 화면에서 유지됩니다 */ }
-}
-
-// 현재 대화를 목록에 반영
-function saveChat() {
-  if (!state.chatId || !state.messages.length) return;
-  const entry = {
-    id: state.chatId,
-    boardId: state.boardId,
-    title: chatTitle(state.messages),
-    updatedAt: Date.now(),
-    messages: state.messages
-  };
-  const idx = state.chats.findIndex(c => c.id === state.chatId);
-  if (idx >= 0) state.chats[idx] = entry; else state.chats.unshift(entry);
-  state.chats = state.chats.slice(0, MAX_CHATS);
-  persistChats();
-}
-
-function loadChats() {
-  try {
-    const list = JSON.parse(localStorage.getItem(CHATS_KEY) || 'null');
-    if (Array.isArray(list)) {
-      state.chats = list.filter(c => c && c.id && Array.isArray(c.messages));
-      return;
-    }
-    // 이전 버전(마지막 대화 하나) 저장분을 목록으로 옮김
-    const old = JSON.parse(localStorage.getItem(OLD_CHAT_KEY) || 'null');
-    if (old && Array.isArray(old.messages) && old.messages.length) {
-      state.chats = [{ id: 'chat-' + Date.now(), boardId: old.boardId || '', title: chatTitle(old.messages), updatedAt: Date.now(), messages: old.messages }];
-      persistChats();
-      localStorage.removeItem(OLD_CHAT_KEY);
-    }
-  } catch (e) { /* 저장된 값이 깨졌으면 무시 */ }
-}
-
-function newChatId() {
-  return 'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-}
-
-function openChat(id) {
-  const c = state.chats.find(x => x.id === id);
-  if (!c) return;
-  state.chatId = c.id;
-  state.boardId = c.boardId;
-  state.messages = c.messages;
-  state.question = '';
-  state.error = '';
-  render();
-}
-
-function deleteChat(id) {
-  state.chats = state.chats.filter(c => c.id !== id);
-  persistChats();
-  if (state.chatId === id) {
-    state.chatId = null;
-    state.messages = [];
-  }
-  render();
-}
-
-function startNewChat() {
-  state.chatId = null;
-  state.messages = [];
-  state.question = '';
-  state.error = '';
-  render();
-}
-
-// 왼쪽 사이드바: 최근 대화 목록 (클릭하면 그 대화를 엽니다)
-function historyView() {
-  const items = state.chats.map(c => {
-    const open = el('button', { class: 'history-open', onclick: () => openChat(c.id) }, [
-      el('span', { class: 'history-title', text: c.title }),
-      el('span', { class: 'muted history-meta', text: boardName(c.boardId) + ' · ' + new Date(c.updatedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
-    ]);
-    const del = el('button', { class: 'history-del', text: '삭제', title: '대화 삭제', onclick: () => {
-      if (confirm('이 대화를 삭제할까요? 되돌릴 수 없습니다.')) deleteChat(c.id);
-    } });
-    return el('li', { class: c.id === state.chatId ? 'history-item active' : 'history-item' }, [open, del]);
-  });
-  return el('aside', { class: 'sidebar' }, [
-    el('button', { class: 'btn', text: '+ 새 대화', onclick: startNewChat }),
-    el('div', { class: 'section-title', text: '최근 대화' }),
-    el('p', { class: 'muted history-meta', text: '이 브라우저에만 저장됩니다' }),
-    el('ul', { class: 'history-list' }, items)
-  ]);
 }
 
 // ===== 화면 구성 =====
@@ -400,9 +272,9 @@ function chatView() {
 function answerView(answer) {
   const parts = [el('div', { class: 'msg-text', text: answer.text })];
 
-  if (answer.diagram && answer.diagram.wires && answer.diagram.wires.length) {
+  if (answer.diagram && answer.diagram.kind === 'catalog' && answer.diagram.wires && answer.diagram.wires.length) {
     const box = el('div', { class: 'diagram' });
-    box.innerHTML = buildWiringSVG(answer.diagram, answer.boardName || '');
+    box.innerHTML = buildCatalogSVG(answer.diagram);
     parts.push(box);
   }
 

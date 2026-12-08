@@ -19,6 +19,32 @@ def load_json(name):
 
 
 BOARDS = load_json('boards.json')['boards']
+CATALOG = load_json('catalog.json')
+CATALOG_BOARDS = {b['id']: b for b in CATALOG['boards']}
+CATALOG_PARTS = {c['id']: c for c in CATALOG['components']}
+
+# 서비스 보드 id → 카탈로그(이미지·핀 좌표) 보드 id. 여기 없는 보드는 배선 그림을 만들지 않습니다.
+BOARD_CATALOG_MAP = {
+    'arduino-uno-r3': 'arduino-uno-r3',
+    'arduino-nano': 'arduino-nano-classic',
+    'esp32': 'esp32-wroom-32-devkit',
+    'esp8266-nodemcu': 'esp8266-nodemcu',
+    'raspberry-pi-pico': 'raspberry-pi-pico',
+    'xiao-esp32s3': 'seeed-xiao-esp32s3',
+    'stm32-bluepill-nucleo': 'stm32f103-blue-pill',
+    'teensy-4': 'teensy-4-0',
+    'raspberry-pi-4b': 'raspberry-pi-4-model-b',
+    'raspberry-pi-5': 'raspberry-pi-5',
+}
+
+
+def named_pins(catalog_board):
+    """이름이 붙은 핀만 돌려줍니다. 이름이 없는 핀(H1.1 등)은 배선에 쓰지 않습니다."""
+    return {c['name']: c for c in catalog_board['contacts'] if c.get('name')}
+
+
+def part_pin_names(part):
+    return [c['id'] for c in part['contacts']]
 
 # 산업용 보드는 배선 그림과 코드를 주지 않고, 담당자 확인 안내만 합니다.
 INDUSTRIAL_PATTERN = re.compile(r'Industrial|PLC|IIoT|Building|Automotive|Edge_Gateway|AGV|Robotics_IPC', re.IGNORECASE)
@@ -68,6 +94,18 @@ def build_system_prompt(board):
             '- 이 보드는 산업용 보드입니다. code는 빈 문자열, diagram은 null로 답하세요.',
             '- text에는 전원 차단과 잠금·표시(LOTO) 절차, 데이터시트 확인, 담당자 배선을 안내하세요. 배선 순서나 핀 연결을 직접 지시하지 마세요.',
         ]
+    cb = CATALOG_BOARDS.get(BOARD_CATALOG_MAP.get(board.get('id')))
+    pins = named_pins(cb) if cb else {}
+    if pins and not industrial:
+        lines += [
+            '- 배선 그림을 만들 수 있습니다. diagram 형식:',
+            '  {"parts":[{"key":"p1","id":"부품 id"}], "wires":[{"from":"보드 핀 이름","part":"p1","pin":"부품 핀 이름"}]}',
+            '- parts.id는 [사용 가능한 부품]의 id만 쓰세요. wires.from은 [보드 핀]에 있는 이름만, pin은 그 부품의 pins에 있는 이름만 쓰세요.',
+            '- 필요한 부품만 쓰고, parts는 최대 6개, wires는 최대 12개입니다.',
+            '- 그림을 만들 수 없으면 diagram은 null로 답하세요.',
+        ]
+        context['board_pins'] = sorted(pins.keys())
+        context['parts'] = [{'id': k, 'name': v['title'], 'pins': part_pin_names(v)} for k, v in CATALOG_PARTS.items()]
     lines += ['', '[보드 정보]', json.dumps(context, ensure_ascii=False, indent=2)]
     return '\n'.join(lines)
 
@@ -109,27 +147,47 @@ def clean_text(value, limit):
     return value.strip()[:limit] if isinstance(value, str) else ''
 
 
-def clean_diagram(raw, industrial):
-    """배선 그림 정보를 검사합니다. 형식이 맞지 않으면 None을 돌려줍니다."""
-    if industrial or not isinstance(raw, dict):
+def clean_diagram(raw, board):
+    """배선 그림 정보를 카탈로그와 맞춰 검사합니다. 맞지 않으면 None을 돌려줍니다."""
+    cb = CATALOG_BOARDS.get(BOARD_CATALOG_MAP.get(board.get('id')))
+    if not cb or is_industrial(board) or not isinstance(raw, dict):
         return None
+    pins = named_pins(cb)
+    parts_raw = raw.get('parts') if isinstance(raw.get('parts'), list) else []
+    wires_raw = raw.get('wires') if isinstance(raw.get('wires'), list) else []
+    parts = []
+    keys = {}
+    for p in parts_raw[:6]:
+        if not isinstance(p, dict):
+            continue
+        key, pid = clean_text(p.get('key'), 12), clean_text(p.get('id'), 80)
+        if not key or key in keys or pid not in CATALOG_PARTS:
+            continue
+        keys[key] = CATALOG_PARTS[pid]
+        parts.append({'key': key, 'part': CATALOG_PARTS[pid]})
     wires = []
-    for w in (raw.get('wires') or [])[:12]:
+    for w in wires_raw[:12]:
         if not isinstance(w, dict):
             continue
-        src, dst = clean_text(w.get('from'), 30), clean_text(w.get('to'), 30)
-        if src and dst:
-            wires.append({'from': src, 'to': dst})
+        src, key, pin = clean_text(w.get('from'), 30), clean_text(w.get('part'), 12), clean_text(w.get('pin'), 30)
+        if src not in pins or key not in keys:
+            continue
+        part_contacts = {c['id']: c for c in keys[key]['contacts']}
+        if pin not in part_contacts:
+            continue
+        wires.append({'from': pins[src], 'to': {'key': key, 'contact': part_contacts[pin]}})
     if not wires:
         return None
-    parts = []
-    for p in (raw.get('parts') or [])[:6]:
-        if isinstance(p, dict) and clean_text(p.get('name'), 30):
-            parts.append({'name': clean_text(p.get('name'), 30)})
-    return {'parts': parts, 'wires': wires}
+    return {
+        'kind': 'catalog',
+        'board': {'image': cb['image'], 'width': cb['width'], 'height': cb['height']},
+        'parts': [{'key': p['key'], 'image': p['part']['image'], 'width': p['part']['width'], 'height': p['part']['height'],
+                   'title': p['part']['title'], 'contacts': p['part']['contacts']} for p in parts if any(w['to']['key'] == p['key'] for w in wires)],
+        'wires': wires,
+    }
 
 
-def parse_answer(content, industrial):
+def parse_answer(content, board):
     """모델 출력에서 JSON 객체를 꺼냅니다. 실패하면 글 답변만 돌려줍니다."""
     text = content.strip()
     fenced = re.search(r'```(?:json)?\s*(\{.*\})\s*```', text, re.DOTALL)
@@ -144,13 +202,14 @@ def parse_answer(content, industrial):
         return {'text': content.strip(), 'code': '', 'diagram': None}
     if not isinstance(obj, dict):
         return {'text': content.strip(), 'code': '', 'diagram': None}
+    industrial = is_industrial(board)
     code = obj.get('code') if isinstance(obj.get('code'), str) else ''
     if industrial:
         code = ''
     return {
         'text': clean_text(obj.get('text'), 4000) or content.strip(),
         'code': code.strip()[:6000],
-        'diagram': clean_diagram(obj.get('diagram'), industrial),
+        'diagram': clean_diagram(obj.get('diagram'), board),
     }
 
 
@@ -207,6 +266,6 @@ class handler(BaseHTTPRequestHandler):
         if not isinstance(content, str) or not content.strip():
             return self._send(502, {'error': 'AI 응답이 비어 있습니다.'})
 
-        answer = parse_answer(content, is_industrial(board))
+        answer = parse_answer(content, board)
         answer['boardName'] = board.get('name')
         return self._send(200, {'answer': answer})
