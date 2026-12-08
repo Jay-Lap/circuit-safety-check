@@ -1202,67 +1202,67 @@
    "contacts": [
     {
      "id": "H1.1",
-     "name": null,
+     "name": "D12",
      "x": 112,
      "y": 118
     },
     {
      "id": "H1.2",
-     "name": null,
+     "name": "D11",
      "x": 140,
      "y": 118
     },
     {
      "id": "H1.3",
-     "name": null,
+     "name": "D10",
      "x": 168,
      "y": 119
     },
     {
      "id": "H1.4",
-     "name": null,
+     "name": "D9",
      "x": 196,
      "y": 118
     },
     {
      "id": "H1.5",
-     "name": null,
+     "name": "D8",
      "x": 224,
      "y": 118
     },
     {
      "id": "H1.6",
-     "name": null,
+     "name": "D7",
      "x": 252,
      "y": 118
     },
     {
      "id": "H1.7",
-     "name": null,
+     "name": "D6",
      "x": 280,
      "y": 118
     },
     {
      "id": "H1.8",
-     "name": null,
+     "name": "D5",
      "x": 308,
      "y": 118
     },
     {
      "id": "H1.9",
-     "name": null,
+     "name": "D4",
      "x": 336,
      "y": 118
     },
     {
      "id": "H1.10",
-     "name": null,
+     "name": "D3",
      "x": 362,
      "y": 118
     },
     {
      "id": "H1.11",
-     "name": null,
+     "name": "D2",
      "x": 390,
      "y": 118
     },
@@ -1274,79 +1274,79 @@
     },
     {
      "id": "H1.13",
-     "name": null,
+     "name": "GND",
      "x": 446,
      "y": 119
     },
     {
      "id": "H1.14",
-     "name": null,
+     "name": "RST",
      "x": 474,
      "y": 118
     },
     {
      "id": "H1.15",
-     "name": null,
+     "name": "RX0",
      "x": 501,
      "y": 118
     },
     {
      "id": "H1.16",
-     "name": null,
+     "name": "TX1",
      "x": 529,
      "y": 118
     },
     {
      "id": "H2.1",
-     "name": null,
+     "name": "D13",
      "x": 112,
      "y": 313
     },
     {
      "id": "H2.2",
-     "name": null,
+     "name": "3V3",
      "x": 140,
      "y": 312
     },
     {
      "id": "H2.3",
-     "name": null,
+     "name": "REF",
      "x": 168,
      "y": 313
     },
     {
      "id": "H2.4",
-     "name": null,
+     "name": "A0",
      "x": 196,
      "y": 312
     },
     {
      "id": "H2.5",
-     "name": null,
+     "name": "A1",
      "x": 224,
      "y": 312
     },
     {
      "id": "H2.6",
-     "name": null,
+     "name": "A2",
      "x": 252,
      "y": 313
     },
     {
      "id": "H2.7",
-     "name": null,
+     "name": "A3",
      "x": 280,
      "y": 313
     },
     {
      "id": "H2.8",
-     "name": null,
+     "name": "A4",
      "x": 308,
      "y": 313
     },
     {
      "id": "H2.9",
-     "name": null,
+     "name": "A5",
      "x": 335,
      "y": 313
     },
@@ -1370,25 +1370,25 @@
     },
     {
      "id": "H2.13",
-     "name": null,
+     "name": "5V",
      "x": 446,
      "y": 313
     },
     {
      "id": "H2.14",
-     "name": null,
+     "name": "RST",
      "x": 474,
      "y": 312
     },
     {
      "id": "H2.15",
-     "name": null,
+     "name": "GND",
      "x": 502,
      "y": 313
     },
     {
      "id": "H2.16",
-     "name": null,
+     "name": "VIN",
      "x": 529,
      "y": 313
     }
