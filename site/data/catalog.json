@@ -1404,91 +1404,91 @@
    "contacts": [
     {
      "id": "H1.1",
-     "name": null,
+     "name": "SCL",
      "x": 233,
      "y": 58
     },
     {
      "id": "H1.2",
-     "name": null,
+     "name": "SDA",
      "x": 250,
      "y": 58
     },
     {
      "id": "H1.3",
-     "name": null,
+     "name": "AREF",
      "x": 267,
      "y": 58
     },
     {
      "id": "H1.4",
-     "name": null,
+     "name": "GND",
      "x": 282,
      "y": 58
     },
     {
      "id": "H1.5",
-     "name": null,
+     "name": "D13",
      "x": 292,
      "y": 58
     },
     {
      "id": "H1.6",
-     "name": null,
+     "name": "D12",
      "x": 310,
      "y": 58
     },
     {
      "id": "H1.7",
-     "name": null,
+     "name": "D11",
      "x": 330,
      "y": 57
     },
     {
      "id": "H1.8",
-     "name": null,
+     "name": "D10",
      "x": 349,
      "y": 58
     },
     {
      "id": "H1.9",
-     "name": null,
+     "name": "D9",
      "x": 370,
      "y": 58
     },
     {
      "id": "H1.10",
-     "name": null,
+     "name": "D8",
      "x": 382,
      "y": 59
     },
     {
      "id": "H1.11",
-     "name": null,
+     "name": "D7",
      "x": 388,
      "y": 59
     },
     {
      "id": "H1.12",
-     "name": null,
+     "name": "D6",
      "x": 400,
      "y": 58
     },
     {
      "id": "H1.13",
-     "name": null,
+     "name": "D5",
      "x": 417,
      "y": 58
     },
     {
      "id": "H1.14",
-     "name": null,
+     "name": "D4",
      "x": 434,
      "y": 58
     },
     {
      "id": "H1.15",
-     "name": null,
+     "name": "D3",
      "x": 452,
      "y": 58
     },
@@ -1500,13 +1500,13 @@
     },
     {
      "id": "H1.17",
-     "name": null,
+     "name": "D1",
      "x": 493,
      "y": 58
     },
     {
      "id": "H1.18",
-     "name": null,
+     "name": "D0",
      "x": 511,
      "y": 58
     },
